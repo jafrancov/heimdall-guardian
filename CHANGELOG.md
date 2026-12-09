@@ -3,6 +3,13 @@
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Before 1.0.0, a change in the middle number could include breaking changes.
 
+## [1.3.1] - 2026-12-08
+
+### Added
+- Documentation: a case study of a legacy PHP system (anonymized) that went from 312
+  findings of an external scanner to none above low, with what Heimdall 1.1.0 and 1.3.0
+  reported on the same code and the differences that remain by design.
+
 ## [1.3.0] - 2026-12-08
 
 ### Added

@@ -4,7 +4,7 @@
 
 ## Qué detecta
 
-Datos de la petición ($_GET, $_POST, $_REQUEST o $_COOKIE) llegan a una consulta SQL sin parametrizar: permite inyección SQL.
+Datos de la petición (parámetros, formulario, cookies, nombres de archivos subidos, cabeceras o cuerpo) llegan a una consulta SQL sin parametrizar: permite inyección SQL.
 
 ## Cómo corregirlo
 

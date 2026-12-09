@@ -59,6 +59,11 @@ rules:
               regex: ^(?:.*[^A-Za-z])?[eE]sc|.*[a-z]Esc|(?i:.*(?:escape|quote|sanitiz))
       - patterns:
           - pattern: $FN(...)
+          # Plain function names only: $FN would otherwise match a whole callee such as
+          # $this->mysqli_esc->query and hide the sink.
+          - metavariable-regex:
+              metavariable: $FN
+              regex: ^[A-Za-z_\\][A-Za-z0-9_\\]*$
           - metavariable-regex:
               metavariable: $FN
               regex: ^(?:.*[^A-Za-z])?[eE]sc|.*[a-z]Esc|(?i:.*(?:escape|quote|sanitiz))

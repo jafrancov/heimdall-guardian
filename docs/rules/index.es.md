@@ -1,6 +1,6 @@
 # Catálogo de reglas
 
-Heimdall Guardian incluye 124 reglas propias en formato Opengrep. Este catálogo se genera a partir de los archivos de reglas, así que siempre coincide con la versión que instalas.
+Heimdall Guardian incluye 129 reglas propias en formato Opengrep. Este catálogo se genera a partir de los archivos de reglas, así que siempre coincide con la versión que instalas.
 
 ## Dart y Flutter
 
@@ -110,10 +110,12 @@ Heimdall Guardian incluye 124 reglas propias en formato Opengrep. Este catálogo
 | [NODE-CONF-001](NODE-CONF-001.es.md) | CORS abierto a cualquier origen con credenciales (Node.js) | MEDIA | ALTA | CWE-942 | A02:2025 Configuración de seguridad incorrecta |
 | [NODE-CONF-002](NODE-CONF-002.es.md) | Cookie de sesión insegura o secreto de sesión en el código (Node.js) | MEDIA | ALTA | CWE-1004 | A02:2025 Configuración de seguridad incorrecta |
 | [NODE-CRY-001](NODE-CRY-001.es.md) | Criptografía débil o aleatoriedad predecible (Node.js) | MEDIA | MEDIA | CWE-327 | A04:2025 Fallas criptográficas |
+| [NODE-INF-001](NODE-INF-001.es.md) | Detalles internos del error enviados al cliente (Node.js) | MEDIA | MEDIA | CWE-209 | A02:2025 Configuración de seguridad incorrecta |
 | [NODE-JWT-002](NODE-JWT-002.es.md) | Secreto JWT escrito en el código (Node.js) | MEDIA | ALTA | CWE-798 | A07:2025 Fallas de autenticación |
 | [NODE-JWT-003](NODE-JWT-003.es.md) | Token JWT decodificado sin verificar la firma (Node.js) | MEDIA | BAJA | CWE-345 | A07:2025 Fallas de autenticación |
 | [NODE-RED-001](NODE-RED-001.es.md) | Redirección abierta con datos de la petición (Node.js) | MEDIA | MEDIA | CWE-601 | A01:2025 Control de acceso roto |
 | [NODE-XSS-002](NODE-XSS-002.es.md) | HTML dinámico insertado en el DOM sin sanitizar (JavaScript) | MEDIA | BAJA | CWE-79 | A05:2025 Inyección |
+| [NODE-SQL-002](NODE-SQL-002.es.md) | Valor escapado concatenado en SQL en lugar de parámetros (Node.js) | BAJA | MEDIA | CWE-89 | A05:2025 Inyección |
 
 ## PHP y Laravel
 
@@ -127,6 +129,7 @@ Heimdall Guardian incluye 124 reglas propias en formato Opengrep. Este catálogo
 | [PHP-CONF-001](PHP-CONF-001.es.md) | display_errors activo o credenciales en .env versionado | ALTA | MEDIA | CWE-209 | A02:2025 Configuración de seguridad incorrecta |
 | [PHP-CRY-001](PHP-CRY-001.es.md) | Contraseñas con md5/sha1 (PHP) | ALTA | MEDIA | CWE-916 | A04:2025 Fallas criptográficas |
 | [PHP-DES-001](PHP-DES-001.es.md) | Deserialización de datos de la petición (PHP) | ALTA | ALTA | CWE-502 | A08:2025 Fallas de integridad de software o datos |
+| [PHP-DES-002](PHP-DES-002.es.md) | Deserialización a través de un parámetro de función (PHP) | ALTA | MEDIA | CWE-502 | A08:2025 Fallas de integridad de software o datos |
 | [PHP-INC-001](PHP-INC-001.es.md) | Inclusión de archivo con ruta variable (PHP) | ALTA | MEDIA | CWE-98 | A05:2025 Inyección |
 | [PHP-SQL-002](PHP-SQL-002.es.md) | Inyección SQL a través de un parámetro de función (PHP) | ALTA | MEDIA | CWE-89 | A05:2025 Inyección |
 | [PHP-XSS-001](PHP-XSS-001.es.md) | XSS: salida de datos de la petición sin escapar (PHP) | ALTA | ALTA | CWE-79 | A05:2025 Inyección |
@@ -138,7 +141,9 @@ Heimdall Guardian incluye 124 reglas propias en formato Opengrep. Este catálogo
 | [PHP-CAND-006](PHP-CAND-006.es.md) | Deserialización de una variable (por revisar) (candidata) | MEDIA | BAJA | CWE-502 | A08:2025 Fallas de integridad de software o datos |
 | [PHP-CAND-007](PHP-CAND-007.es.md) | XML analizado desde una variable (por revisar) (candidata) | MEDIA | BAJA | CWE-611 | A02:2025 Configuración de seguridad incorrecta |
 | [PHP-CONF-002](PHP-CONF-002.es.md) | Bandera de producción o depuración fija en el código (PHP) | MEDIA | MEDIA | CWE-489 | A02:2025 Configuración de seguridad incorrecta |
+| [PHP-INF-001](PHP-INF-001.es.md) | Detalles internos de errores enviados al cliente (PHP) | MEDIA | MEDIA | CWE-209 | A02:2025 Configuración de seguridad incorrecta |
 | [PHP-MAS-001](PHP-MAS-001.es.md) | Asignación masiva (Laravel) | MEDIA | MEDIA | CWE-915 | A06:2025 Diseño inseguro |
+| [PHP-SQL-003](PHP-SQL-003.es.md) | Valor escapado concatenado en SQL en lugar de enlazado (PHP) | BAJA | MEDIA | CWE-89 | A05:2025 Inyección |
 
 ## Swift
 

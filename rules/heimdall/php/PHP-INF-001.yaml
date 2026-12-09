@@ -1,0 +1,79 @@
+rules:
+  - id: PHP-INF-001
+    languages: [php]
+    severity: WARNING
+    message: >-
+      Internal error details (database error text, exception message or trace,
+      phpinfo output) are written to the response: they reveal queries, paths and
+      versions to whoever triggers the error.
+    metadata:
+      cwe: "CWE-209"
+      owasp: "A02:2025 Security Misconfiguration"
+      severity_hdl: medium
+      confidence: medium
+      message_es: >-
+        Detalles internos de un error (texto de error de la base de datos, mensaje
+        o traza de una excepción, salida de phpinfo) se escriben en la respuesta:
+        revelan consultas, rutas y versiones a quien provoque el error.
+      title: "Internal error details sent to the client (PHP)"
+      recommendation: >-
+        Write the detail to the server log (error_log($e->getMessage())) and answer
+        the client with a generic message and, if useful, an error identifier. Remove
+        phpinfo() from deployed code.
+      title_es: "Detalles internos de errores enviados al cliente (PHP)"
+      recommendation_es: >-
+        Escribe el detalle en el registro del servidor (error_log($e->getMessage()))
+        y responde al cliente con un mensaje genérico y, si ayuda, un identificador
+        del error. Quita phpinfo() del código desplegado.
+    # error_log() and similar server-side logging are not reported on purpose.
+    patterns:
+      - pattern-either:
+          - pattern: echo <... mysqli_error(...) ...>;
+          - pattern: echo <... mysql_error(...) ...>;
+          - pattern: echo <... pg_last_error(...) ...>;
+          - pattern: echo <... $DB->error ...>;
+          - pattern: echo <... $DB->errorInfo() ...>;
+          - pattern: echo <... $E->getMessage() ...>;
+          - pattern: echo <... $E->getTraceAsString() ...>;
+          - pattern: echo <... $E->getTrace() ...>;
+          - pattern: print(<... mysqli_error(...) ...>)
+          - pattern: print(<... mysql_error(...) ...>)
+          - pattern: print(<... pg_last_error(...) ...>)
+          - pattern: print(<... $DB->error ...>)
+          - pattern: print(<... $DB->errorInfo() ...>)
+          - pattern: print(<... $E->getMessage() ...>)
+          - pattern: print(<... $E->getTraceAsString() ...>)
+          - pattern: print(<... $E->getTrace() ...>)
+          - pattern: printf(..., <... mysqli_error(...) ...>, ...)
+          - pattern: printf(..., <... mysql_error(...) ...>, ...)
+          - pattern: printf(..., <... pg_last_error(...) ...>, ...)
+          - pattern: printf(..., <... $DB->error ...>, ...)
+          - pattern: printf(..., <... $DB->errorInfo() ...>, ...)
+          - pattern: printf(..., <... $E->getMessage() ...>, ...)
+          - pattern: printf(..., <... $E->getTraceAsString() ...>, ...)
+          - pattern: printf(..., <... $E->getTrace() ...>, ...)
+          - pattern: die(<... mysqli_error(...) ...>)
+          - pattern: die(<... mysql_error(...) ...>)
+          - pattern: die(<... pg_last_error(...) ...>)
+          - pattern: die(<... $DB->error ...>)
+          - pattern: die(<... $DB->errorInfo() ...>)
+          - pattern: die(<... $E->getMessage() ...>)
+          - pattern: die(<... $E->getTraceAsString() ...>)
+          - pattern: die(<... $E->getTrace() ...>)
+          - pattern: exit(<... mysqli_error(...) ...>)
+          - pattern: exit(<... mysql_error(...) ...>)
+          - pattern: exit(<... pg_last_error(...) ...>)
+          - pattern: exit(<... $DB->error ...>)
+          - pattern: exit(<... $DB->errorInfo() ...>)
+          - pattern: exit(<... $E->getMessage() ...>)
+          - pattern: exit(<... $E->getTraceAsString() ...>)
+          - pattern: exit(<... $E->getTrace() ...>)
+          - pattern: phpinfo(...)
+          - pattern: debug_print_backtrace(...)
+          # Dumping the caught exception object itself.
+          - patterns:
+              - pattern-either:
+                  - pattern: var_dump($E)
+                  - pattern: print_r($E)
+              - pattern-inside: |
+                  try { ... } catch ($T $E) { ... }

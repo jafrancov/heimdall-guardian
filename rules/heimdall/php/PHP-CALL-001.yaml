@@ -39,6 +39,15 @@ rules:
       - pattern: $_COOKIE
       - pattern: filter_input(...)
       - pattern: filter_input_array(...)
+      - patterns:
+          - pattern: $_SERVER[$K]
+          - metavariable-regex:
+              metavariable: $K
+              regex: ^['"](HTTP_[A-Za-z0-9_]*|REQUEST_URI|QUERY_STRING|PHP_SELF|PATH_INFO)['"]$
+      - pattern: getallheaders()
+      - pattern: apache_request_headers()
+      - pattern: file_get_contents('php://input')
+      - pattern: file_get_contents("php://input")
     pattern-sanitizers:
       # Allowlist check on the name; it cleans the value after the check, so the call
       # inside the positive branch or after an early exit is not reported.

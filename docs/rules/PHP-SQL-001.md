@@ -4,7 +4,7 @@
 
 ## What it detects
 
-Request data ($_GET, $_POST, $_REQUEST or $_COOKIE) reaches a SQL query without parameterization: it allows SQL injection.
+Request data (query string, form, cookies, uploaded file names, headers or body) reaches a SQL query without parameterization: it allows SQL injection.
 
 ## How to fix it
 

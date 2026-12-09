@@ -1,6 +1,6 @@
 [project]
 name = "heimdall-guardian"
-version = "1.1.0"
+version = "1.2.0"
 description = "Heimdall Guardian: local, read-only static security analysis of source code"
 dynamic = ["readme"]
 license = "Apache-2.0"

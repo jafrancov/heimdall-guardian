@@ -1,0 +1,66 @@
+rules:
+  - id: NODE-INF-001
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      The error caught here (its message, stack or the whole object) is sent
+      to the client. It can reveal paths, queries, library versions or the
+      structure of the system.
+    metadata:
+      cwe: "CWE-209"
+      owasp: "A02:2025 Security Misconfiguration"
+      severity_hdl: medium
+      confidence: medium
+      title_es: "Detalles internos del error enviados al cliente (Node.js)"
+      title: "Internal error details sent to the client (Node.js)"
+      recommendation_es: >-
+        Registra el error en el servidor (logger o console.error) y responde un
+        mensaje genérico con el código HTTP adecuado, por ejemplo
+        res.status(500).json({ error: 'internal' }). Con Express, delega con
+        next(err) a un manejador central que no devuelva el stack.
+      recommendation: >-
+        Log the error on the server (logger or console.error) and answer a
+        generic message with the proper HTTP status, for example
+        res.status(500).json({ error: 'internal' }). With Express, delegate with
+        next(err) to a central handler that does not return the stack.
+      message_es: >-
+        El error capturado aquí (su mensaje, su stack o el objeto completo) se
+        envía al cliente. Puede revelar rutas, consultas, versiones de
+        librerías o la estructura del sistema.
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              try { ... } catch ($E) { ... }
+          - pattern-inside: |
+              ($E, $REQ, $RESP, $NEXT) => { ... }
+          - pattern-inside: |
+              ($E, $REQ, $RESP, $NEXT) => $BODY
+          - pattern-inside: |
+              function ($E, $REQ, $RESP, $NEXT) { ... }
+          - pattern-inside: |
+              function $F($E, $REQ, $RESP, $NEXT) { ... }
+      - metavariable-regex:
+          metavariable: $E
+          regex: ^(err|error|e|ex|exception)$
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: $RES.send(<... $E.stack ...>)
+                  - pattern: $RES.send(<... $E.message ...>)
+                  - pattern: $RES.send($E)
+                  - pattern: $RES.send(String($E))
+                  - pattern: $RES.send($E.toString())
+                  - pattern: $RES.json(<... $E.stack ...>)
+                  - pattern: $RES.json(<... $E.message ...>)
+                  - pattern: $RES.json($E)
+                  - pattern: "$RES.json({ ..., $K: $E, ... })"
+                  - pattern: $RES.end(<... $E.stack ...>)
+                  - pattern: $RES.end(<... $E.message ...>)
+                  - pattern: $RES.write(<... $E.stack ...>)
+                  - pattern: $RES.write(<... $E.message ...>)
+              - metavariable-regex:
+                  metavariable: $RES
+                  regex: (?s)^(res|response|reply|resp)\b.*$
+          - pattern: ctx.body = <... $E.stack ...>
+          - pattern: ctx.body = <... $E.message ...>
+          - pattern: ctx.body = $E

@@ -1,0 +1,52 @@
+rules:
+  - id: NODE-SQL-002
+    languages: [javascript, typescript]
+    severity: WARNING
+    mode: taint
+    message: >-
+      A value escaped with escape() is concatenated into the SQL text. Escaping
+      only works if the value ends up inside quotes and the connection charset
+      matches; a number or an unquoted fragment stays injectable. Bound
+      parameters do not depend on the context.
+    metadata:
+      cwe: "CWE-89"
+      owasp: "A05:2025 Injection"
+      severity_hdl: low
+      confidence: medium
+      title_es: "Valor escapado concatenado en SQL en lugar de parámetros (Node.js)"
+      title: "Escaped value concatenated into SQL instead of bound parameters (Node.js)"
+      recommendation_es: >-
+        Usa parámetros enlazados: connection.query('... WHERE id = ?', [id]) o
+        db.query('... WHERE id = $1', [id]). El escape depende de las comillas
+        y del contexto; los parámetros no. Reserva escapeId solo para nombres de
+        columnas o tablas.
+      recommendation: >-
+        Use bound parameters: connection.query('... WHERE id = ?', [id]) or
+        db.query('... WHERE id = $1', [id]). Escaping depends on the quotes and
+        the context; parameters do not. Keep escapeId only for column or table
+        names.
+      message_es: >-
+        Un valor escapado con escape() se concatena en el texto SQL. El escape
+        solo funciona si el valor queda entre comillas y el juego de caracteres
+        de la conexión coincide; un número o un fragmento sin comillas sigue
+        siendo inyectable. Los parámetros enlazados no dependen del contexto.
+    pattern-sources:
+      - pattern: $C.escape(...)
+      - pattern: SqlString.escape(...)
+      - pattern: mysql.escape(...)
+      - pattern: escape(...)
+    pattern-sanitizers:
+      - pattern: parseInt(...)
+      - pattern: parseFloat(...)
+      - pattern: Number(...)
+      - pattern: Number.parseInt(...)
+      - pattern: Math.floor(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: $O.$M($Q, ...)
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(query|execute|raw|unsafe|whereRaw|orderByRaw|havingRaw|\$queryRawUnsafe|\$executeRawUnsafe)$
+          - pattern-not: $O.$M({...}, ...)
+          - pattern-not: $O.$M($C.escape(...), ...)
+          - focus-metavariable: $Q

@@ -1,0 +1,75 @@
+rules:
+  - id: PHP-SQL-003
+    languages: [php]
+    severity: WARNING
+    mode: taint
+    message: >-
+      The result of an escaping function (mysqli_real_escape_string, addslashes,
+      quote and similar) is pasted into the text of a SQL query. Escaping is a
+      weaker practice than binding parameters: it depends on quoting and on the
+      connection charset.
+    metadata:
+      cwe: "CWE-89"
+      owasp: "A05:2025 Injection"
+      severity_hdl: low
+      confidence: medium
+      message_es: >-
+        El resultado de una función de escape (mysqli_real_escape_string,
+        addslashes, quote y similares) se pega en el texto de una consulta SQL.
+        Escapar es una práctica más débil que enlazar parámetros: depende de las
+        comillas y del juego de caracteres de la conexión.
+      title: "Escaped value concatenated into SQL instead of bound (PHP)"
+      recommendation: >-
+        Bind the values instead of pasting them: $stmt = $db->prepare('SELECT * FROM
+        t WHERE name = ? AND id = ?'); $stmt->bind_param('si', $name, $id);
+        $stmt->execute(). Escaping breaks in numeric contexts without quotes, depends
+        on the connection charset, and escaping twice stores extra backslashes.
+      title_es: "Valor escapado concatenado en SQL en lugar de enlazado (PHP)"
+      recommendation_es: >-
+        Enlaza los valores en lugar de pegarlos: $stmt = $db->prepare('SELECT * FROM
+        t WHERE name = ? AND id = ?'); $stmt->bind_param('si', $name, $id);
+        $stmt->execute(). El escape falla en contextos numéricos sin comillas,
+        depende del juego de caracteres de la conexión y escapar dos veces guarda
+        diagonales invertidas de más.
+    pattern-sources:
+      - pattern: mysqli_real_escape_string(...)
+      - pattern: mysql_real_escape_string(...)
+      - pattern: pg_escape_string(...)
+      - pattern: pg_escape_literal(...)
+      - pattern: addslashes(...)
+      - pattern: $DB->quote(...)
+      - pattern: $DB->real_escape_string(...)
+      - patterns:
+          - pattern: $OBJ->$M(...)
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(?:.*[^A-Za-z])?[eE]sc|.*[a-z]Esc|(?i:.*(?:escape|quote|sanitiz))
+      - patterns:
+          - pattern: $FN(...)
+          # Plain function names only: $FN would otherwise match a whole callee such as
+          # $this->mysqli_esc->query.
+          - metavariable-regex:
+              metavariable: $FN
+              regex: ^[A-Za-z_\\][A-Za-z0-9_\\]*$
+          - metavariable-regex:
+              metavariable: $FN
+              regex: ^(?:.*[^A-Za-z])?[eE]sc|.*[a-z]Esc|(?i:.*(?:escape|quote|sanitiz))
+    pattern-sanitizers:
+      - pattern: intval(...)
+      - pattern: (int) $X
+      - pattern: floatval(...)
+      - pattern: (float) $X
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: mysqli_query($C, $Q, ...)
+              - pattern: mysql_query($Q, ...)
+              - pattern: pg_query($C, $Q)
+              - pattern: sqlsrv_query($C, $Q, ...)
+              - pattern: odbc_exec($C, $Q)
+              - pattern: $DB->query($Q, ...)
+              - pattern: $DB->exec($Q)
+              - pattern: $DB->multi_query($Q)
+              - pattern: $DB->prepare($Q)
+              - pattern: mysqli_prepare($C, $Q)
+          - focus-metavariable: $Q

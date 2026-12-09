@@ -1,0 +1,57 @@
+rules:
+  - id: PHP-DES-002
+    languages: [php]
+    severity: ERROR
+    mode: taint
+    message: >-
+      A parameter of this function or method reaches unserialize() without
+      restricting the classes. Whoever calls it with data a client can change (a
+      cookie, a form field, an API body) can instantiate arbitrary objects and may
+      reach remote code execution.
+    metadata:
+      cwe: "CWE-502"
+      owasp: "A08:2025 Software or Data Integrity Failures"
+      severity_hdl: high
+      confidence: medium
+      message_es: >-
+        Un parámetro de esta función o método llega a unserialize() sin restringir
+        las clases. Quien la llame con datos que un cliente puede cambiar (una
+        cookie, un campo de formulario, el cuerpo de una API) puede instanciar
+        objetos arbitrarios y llegar a ejecución remota de código.
+      title: "Deserialization through a function parameter (PHP)"
+      recommendation: >-
+        Exchange data with json_decode(). If unserialize() is essential, pass
+        ['allowed_classes' => false] as the second argument and sign the content
+        (for example with hash_hmac) before reading it.
+      title_es: "Deserialización a través de un parámetro de función (PHP)"
+      recommendation_es: >-
+        Intercambia datos con json_decode(). Si unserialize() es indispensable,
+        pasa ['allowed_classes' => false] como segundo argumento y firma el
+        contenido (por ejemplo con hash_hmac) antes de leerlo.
+    pattern-sources:
+      - patterns:
+          - pattern: |
+              function $F(..., $P, ...) { ... }
+          - focus-metavariable: $P
+    # Taint flows through decoding helpers (base64_decode, gzuncompress, urldecode...)
+    # on purpose: they do not make the content trustworthy.
+    pattern-sanitizers:
+      - pattern: hash_hmac(...)
+      - pattern: hash_equals(...)
+      - pattern: json_decode(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: unserialize($X)
+              - pattern: unserialize($X, $OPTS)
+          # Objects are not rebuilt when no class is allowed.
+          - pattern-not: unserialize($X, [..., 'allowed_classes' => false, ...])
+          - pattern-not: unserialize($X, [..., "allowed_classes" => false, ...])
+          - pattern-not: unserialize($X, array(..., 'allowed_classes' => false, ...))
+          - pattern-not: unserialize($X, array(..., "allowed_classes" => false, ...))
+          # Direct request data in the same call is PHP-DES-001's business.
+          - pattern-not: unserialize(<... $_GET ...>, ...)
+          - pattern-not: unserialize(<... $_POST ...>, ...)
+          - pattern-not: unserialize(<... $_REQUEST ...>, ...)
+          - pattern-not: unserialize(<... $_COOKIE ...>, ...)
+          - focus-metavariable: $X

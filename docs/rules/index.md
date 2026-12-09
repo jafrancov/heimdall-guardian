@@ -1,6 +1,6 @@
 # Rules catalog
 
-Heimdall Guardian ships 124 own rules in Opengrep format. This catalog is generated from the rule files, so it always matches the version you install.
+Heimdall Guardian ships 129 own rules in Opengrep format. This catalog is generated from the rule files, so it always matches the version you install.
 
 ## Dart and Flutter
 
@@ -110,10 +110,12 @@ Heimdall Guardian ships 124 own rules in Opengrep format. This catalog is genera
 | [NODE-CONF-001](NODE-CONF-001.md) | CORS open to any origin with credentials (Node.js) | MEDIUM | HIGH | CWE-942 | A02:2025 Security Misconfiguration |
 | [NODE-CONF-002](NODE-CONF-002.md) | Insecure session cookie or hard-coded session secret (Node.js) | MEDIUM | HIGH | CWE-1004 | A02:2025 Security Misconfiguration |
 | [NODE-CRY-001](NODE-CRY-001.md) | Weak cryptography or predictable randomness (Node.js) | MEDIUM | MEDIUM | CWE-327 | A04:2025 Cryptographic Failures |
+| [NODE-INF-001](NODE-INF-001.md) | Internal error details sent to the client (Node.js) | MEDIUM | MEDIUM | CWE-209 | A02:2025 Security Misconfiguration |
 | [NODE-JWT-002](NODE-JWT-002.md) | Hard-coded JWT secret (Node.js) | MEDIUM | HIGH | CWE-798 | A07:2025 Authentication Failures |
 | [NODE-JWT-003](NODE-JWT-003.md) | JWT decoded without verifying the signature (Node.js) | MEDIUM | LOW | CWE-345 | A07:2025 Authentication Failures |
 | [NODE-RED-001](NODE-RED-001.md) | Open redirect with request data (Node.js) | MEDIUM | MEDIUM | CWE-601 | A01:2025 Broken Access Control |
 | [NODE-XSS-002](NODE-XSS-002.md) | Dynamic HTML inserted into the DOM without sanitizing (JavaScript) | MEDIUM | LOW | CWE-79 | A05:2025 Injection |
+| [NODE-SQL-002](NODE-SQL-002.md) | Escaped value concatenated into SQL instead of bound parameters (Node.js) | LOW | MEDIUM | CWE-89 | A05:2025 Injection |
 
 ## PHP and Laravel
 
@@ -127,6 +129,7 @@ Heimdall Guardian ships 124 own rules in Opengrep format. This catalog is genera
 | [PHP-CONF-001](PHP-CONF-001.md) | display_errors on or credentials in a versioned .env | HIGH | MEDIUM | CWE-209 | A02:2025 Security Misconfiguration |
 | [PHP-CRY-001](PHP-CRY-001.md) | Passwords hashed with md5/sha1 (PHP) | HIGH | MEDIUM | CWE-916 | A04:2025 Cryptographic Failures |
 | [PHP-DES-001](PHP-DES-001.md) | Deserialization of request data (PHP) | HIGH | HIGH | CWE-502 | A08:2025 Software or Data Integrity Failures |
+| [PHP-DES-002](PHP-DES-002.md) | Deserialization through a function parameter (PHP) | HIGH | MEDIUM | CWE-502 | A08:2025 Software or Data Integrity Failures |
 | [PHP-INC-001](PHP-INC-001.md) | File inclusion with a variable path (PHP) | HIGH | MEDIUM | CWE-98 | A05:2025 Injection |
 | [PHP-SQL-002](PHP-SQL-002.md) | SQL injection through a function parameter (PHP) | HIGH | MEDIUM | CWE-89 | A05:2025 Injection |
 | [PHP-XSS-001](PHP-XSS-001.md) | XSS: request data output without escaping (PHP) | HIGH | HIGH | CWE-79 | A05:2025 Injection |
@@ -138,7 +141,9 @@ Heimdall Guardian ships 124 own rules in Opengrep format. This catalog is genera
 | [PHP-CAND-006](PHP-CAND-006.md) | Deserialization of a variable (to review) (candidate) | MEDIUM | LOW | CWE-502 | A08:2025 Software or Data Integrity Failures |
 | [PHP-CAND-007](PHP-CAND-007.md) | XML parsed from a variable (to review) (candidate) | MEDIUM | LOW | CWE-611 | A02:2025 Security Misconfiguration |
 | [PHP-CONF-002](PHP-CONF-002.md) | Hard-coded production/debug flag (PHP) | MEDIUM | MEDIUM | CWE-489 | A02:2025 Security Misconfiguration |
+| [PHP-INF-001](PHP-INF-001.md) | Internal error details sent to the client (PHP) | MEDIUM | MEDIUM | CWE-209 | A02:2025 Security Misconfiguration |
 | [PHP-MAS-001](PHP-MAS-001.md) | Mass assignment (Laravel) | MEDIUM | MEDIUM | CWE-915 | A06:2025 Insecure Design |
+| [PHP-SQL-003](PHP-SQL-003.md) | Escaped value concatenated into SQL instead of bound (PHP) | LOW | MEDIUM | CWE-89 | A05:2025 Injection |
 
 ## Swift
 

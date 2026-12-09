@@ -18,3 +18,8 @@ switch ($_GET['op']) {
     default:
         echo $_GET['q'];
 }
+
+// Numeric or escaping filters, and server keys not controlled by the visitor.
+echo filter_input(INPUT_GET, 'n', FILTER_VALIDATE_INT);
+echo filter_input(INPUT_GET, 'q', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+echo $_SERVER['SERVER_NAME'];

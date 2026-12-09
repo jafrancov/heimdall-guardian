@@ -3,6 +3,30 @@
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Before 1.0.0, a change in the middle number could include breaking changes.
 
+## [1.2.0] - 2026-12-08
+
+### Added
+- PHP-SQL-003 (low): an escaped value pasted into the SQL text, also inside the text given
+  to `prepare()`, instead of a bound parameter. Escaping depends on quoting and charset and
+  fails silently in numeric contexts; PHP-SQL-001/002 still accept it, this rule names the
+  weaker practice apart. NODE-SQL-002 does the same for `connection.escape()` in Node.js.
+- PHP-DES-002 (high): `unserialize()` on a function parameter, the helper shape
+  (`unserialize(base64_decode($data))`) that PHP-DES-001 could not see from the caller;
+  `allowed_classes => false` is accepted.
+- PHP-INF-001 and NODE-INF-001 (medium): internal error details sent to the client
+  (database error text, exception message or trace, `phpinfo()`; `err.stack` or
+  `err.message` in an Express or Koa response).
+
+### Changed
+- PHP request-data rules (SQL-001, XSS-001, DES-001, CALL-001) take more sources as request
+  data: `filter_input()` with a non-numeric filter, `$_FILES`, request headers and URI keys of
+  `$_SERVER`, `getallheaders()` and `php://input`.
+- NET-SQL-001 also reports SQL text built by concatenation in `SqlDataAdapter`.
+
+### Fixed
+- PHP-SQL-002 could take a whole method chain whose name contained "esc" (such as
+  `$this->mysqli_esc->query(...)`) for an escaping call and miss the query.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added

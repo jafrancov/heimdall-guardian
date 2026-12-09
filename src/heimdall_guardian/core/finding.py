@@ -81,6 +81,10 @@ class Finding:
     # Only candidates (rules tagged CAND) carry it: sql, exec, path, ssrf or redirect. They
     # are handed to the AI and never stored, so `to_dict` leaves it out when it is empty.
     candidate_kind: str = ""
+    # Only accepted or false-positive findings carry it: who marked them, when, why and
+    # until when ({"justification", "author", "created", "review_date"}). It is a copy of
+    # the suppression at the time of the run, so a report shows the reason it was sent with.
+    suppression: dict[str, Any] | None = None
 
     def __post_init__(self) -> None:
         if not self.detected_by:
@@ -109,5 +113,7 @@ class Finding:
         data = asdict(self)
         if not data["candidate_kind"]:
             del data["candidate_kind"]
+        if data["suppression"] is None:
+            del data["suppression"]
         # `id` first: it is what a person looks for when reading the JSON.
         return {"id": data.pop("id"), **data}

@@ -147,7 +147,7 @@ def test_html_has_the_executive_owasp_section_and_migrates_old_runs(payload: dic
     assert "Cobertura de Heimdall Guardian" in html
     assert owasp.scope_warning() in html
     assert "2021" not in html
-    assert html.index("Qué revisa Heimdall Guardian") < html.index("Hallazgos detallados")
+    assert html.index("Qué revisa Heimdall Guardian") < html.index('<section id="findings">')
     assert re.search(r'A05:2025 Injection</span><i[^>]*></i><span class="num">1<', html)
 
 
@@ -218,3 +218,114 @@ def test_t4_finding_shows_reachability_in_every_format(payload: dict, tmp_path: 
     write_report(payload, tmp_path / "r.xlsx")
     assert (tmp_path / "r.pdf").read_bytes().startswith(b"%PDF")
     assert (tmp_path / "r.xlsx").exists()
+
+
+def test_suppressed_findings_go_apart_with_their_reason_in_every_format(
+    project, tmp_path: Path, monkeypatch
+):
+    from datetime import date
+
+    from heimdall_guardian.core.finding import BaselineStatus
+    from heimdall_guardian.i18n import set_language
+    from heimdall_guardian.report import pdf as pdf_module
+
+    set_language("en")
+    root = project("django_app")
+    kept = make_finding("uno", "R-OPEN", "app/a.py", "eval(x)", Severity.HIGH, module="SAST")
+    accepted = make_finding("uno", "R-ACC", "app/b.py", "exec(y)", Severity.CRITICAL, module="SAST")
+    dismissed = make_finding(
+        "uno",
+        "CVE-2019-14234",
+        "requirements.txt",
+        "django@2.2.0",
+        Severity.HIGH,
+        category=Category.DEPENDENCIES,
+        module="DEP",
+    )
+    first = _payload(root, [kept, accepted, dismissed])
+    ids = {f["rule_id"]: f["id"] for f in first["findings"]}
+    with Store(root) as store:
+        store.suppress(
+            ids["R-ACC"], BaselineStatus.ACCEPTED, "=Internal tool, no exposure", "ana",
+            review_date=date(2099, 1, 31),
+        )  # fmt: skip
+        store.suppress(ids["CVE-2019-14234"], BaselineStatus.FALSE_POSITIVE, "Not used", "luis")
+        payload = store.payload()
+    by_rule = {f["rule_id"]: f for f in payload["findings"]}
+    assert by_rule["R-ACC"]["suppression"]["justification"] == "=Internal tool, no exposure"
+    assert by_rule["R-ACC"]["suppression"]["review_date"] == "2099-01-31"
+    assert "suppression" not in by_rule["R-OPEN"]
+
+    # HTML: open findings in their section, suppressed ones in theirs with the reason.
+    html = render_html(payload)
+    findings_part = html.split('<section id="findings">')[1].split("</section>")[0]
+    deps_part = html.split('<section id="dependencias">')[1].split("</section>")[0]
+    suppressed_part = html.split('<section id="suppressed">')[1].split("</section>")[0]
+    assert ids["R-OPEN"] in findings_part
+    assert ids["R-ACC"] not in findings_part
+    assert "django@2.2.0" not in deps_part
+    for expected in (
+        ids["R-ACC"],
+        ids["CVE-2019-14234"],
+        "=Internal tool, no exposure",
+        "Not used",
+        "ana, ",
+        "2099-01-31",
+        "Accepted risks and false positives",
+    ):
+        assert expected in suppressed_part
+    assert ids["R-OPEN"] not in suppressed_part
+
+    # Excel: a sheet of its own, the main one only with what is open (and fixed).
+    path = tmp_path / "r.xlsx"
+    write_report(payload, path)
+    book = load_workbook(path)
+    main = [row[0] for row in book["Findings"].iter_rows(min_row=2, values_only=True)]
+    assert main == [ids["R-OPEN"]]
+    sheet = book["Accepted and false positives"]
+    header = [cell.value for cell in sheet[1]]
+    rows = list(sheet.iter_rows(min_row=2, values_only=True))
+    assert [row[0] for row in rows] == [ids["R-ACC"], ids["CVE-2019-14234"]]
+    assert rows[0][header.index("Justification")] == "'=Internal tool, no exposure"
+    assert rows[1][header.index("Marked by")] == "luis"
+
+    # PDF: its own section with the justification.
+    drawn: list[str] = []
+    heading, grid = pdf_module._Document.heading, pdf_module._Document.grid
+    monkeypatch.setattr(
+        pdf_module._Document,
+        "heading",
+        lambda self, text: drawn.append(text) or heading(self, text),
+    )
+    monkeypatch.setattr(
+        pdf_module._Document,
+        "grid",
+        lambda self, h, rows, w: (
+            drawn.extend(str(v) for r in rows for v in r) or grid(self, h, rows, w)
+        ),
+    )
+    write_report(payload, tmp_path / "r.pdf")
+    assert "Accepted risks and false positives (2)" in drawn
+    assert "Open findings in the code (1)" in drawn
+    assert any(item.startswith("Not used\n") for item in drawn)
+    assert any(item.startswith("=Internal tool, no exposure\n") for item in drawn)
+
+    # SARIF: the justification travels in the suppression.
+    sarif = render_sarif(payload)
+    (suppression,) = {r["ruleId"]: r for r in sarif["runs"][0]["results"]}["R-ACC"]["suppressions"]
+    assert suppression["justification"] == "=Internal tool, no exposure"
+
+
+def test_runs_saved_before_the_reason_was_stored_take_it_from_the_suppression(project):
+    from heimdall_guardian.core.finding import BaselineStatus
+
+    root = project("django_app")
+    finding = make_finding("uno", "R-ACC", "app/b.py", "exec(y)", Severity.HIGH, module="SAST")
+    first = _payload(root, [finding])
+    with Store(root) as store:
+        store.suppress(first["findings"][0]["id"], BaselineStatus.ACCEPTED, "Legacy", "ana")
+        # Simulates a run stored by an earlier version: status, but no reason.
+        stored = store.payload()
+        del stored["findings"][0]["suppression"]
+        store._db.execute("UPDATE runs SET payload = ?", (json.dumps(stored),))
+        assert store.payload()["findings"][0]["suppression"]["justification"] == "Legacy"

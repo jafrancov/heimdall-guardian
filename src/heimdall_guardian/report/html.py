@@ -159,13 +159,15 @@ def build_context(payload: dict[str, Any]) -> dict[str, Any]:
     counts: dict[str, int] = payload["summary"]["by_severity"]
     light = _traffic_light(counts)
 
+    # Open findings and the ones a person accepted or dismissed go in separate sections,
+    # so the report can be sent with the reasons in sight.
     code = [
         {**f, "verification_hint": owasp_top10.verification_hint(f.get("cwe"))}
-        for f in findings
+        for f in open_findings
         if f["category"] != Category.DEPENDENCIES
     ]
     dependencies = sorted(
-        (f for f in findings if f["category"] == Category.DEPENDENCIES),
+        (f for f in open_findings if f["category"] == Category.DEPENDENCIES),
         key=lambda f: (_rank(f), f["snippet"], f["rule_id"]),
     )
     unclassified = t("report.owasp.unclassified")
@@ -196,6 +198,7 @@ def build_context(payload: dict[str, Any]) -> dict[str, Any]:
         "groups": [(s, [f for f in code if f["severity"] == s]) for s in SEVERITIES],
         "code_total": len(code),
         "dependencies": dependencies,
+        "suppressed": text.suppressed_findings(payload),
         "fixed": payload.get("fixed", []),
         "baseline": baseline,
         "trend": _trend(baseline["trend"]) if baseline else None,

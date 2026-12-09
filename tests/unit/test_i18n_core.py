@@ -131,7 +131,7 @@ def test_reports_are_generated_in_english_and_spanish_from_the_same_payload(
         "Delivery verdict",
         "NOT APPROVED",
         "Traffic light: red",
-        "Detailed findings",
+        "Open findings",
         "Technical annex",
         "What Heimdall Guardian checks",
         "The vulnerability databases are missing",

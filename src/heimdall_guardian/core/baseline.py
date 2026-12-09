@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date
+from typing import Any
 
 from .finding import BaselineStatus, Finding
 
@@ -39,6 +40,15 @@ class Suppression:
     def active(self, today: date) -> bool:
         """An expired suppression stops hiding the finding."""
         return self.review_date is None or self.review_date >= today
+
+    def record(self) -> dict[str, Any]:
+        """What a finding carries of it, so a report can show why it stopped counting."""
+        return {
+            "justification": self.justification,
+            "author": self.author,
+            "created": self.created,
+            "review_date": self.review_date.isoformat() if self.review_date else None,
+        }
 
 
 @dataclass

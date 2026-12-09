@@ -3,6 +3,21 @@
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Before 1.0.0, a change in the middle number could include breaking changes.
 
+## [1.1.0] - 2026-12-04
+
+### Added
+- Reports keep accepted risks and false positives apart from the open findings, with the
+  reason that was recorded: a new "Accepted risks and false positives" section in HTML and
+  PDF, and its own sheet in Excel, show the justification, who marked each finding and
+  when, and the review date. SARIF carries the justification in each suppression, and the
+  JSON run keeps it in the finding's new `suppression` field. Runs saved by earlier
+  versions take it from the suppression still in force.
+
+### Changed
+- "Detailed findings" (now "Open findings"), the vulnerable dependencies table and the
+  Excel "Findings" sheet list only open findings (and fixed ones in Excel); the status
+  filter of the HTML report no longer offers "accepted" or "false positive".
+
 ## [1.0.0] - 2026-11-24
 
 First public version. Heimdall Guardian analyzes source code for security problems on your

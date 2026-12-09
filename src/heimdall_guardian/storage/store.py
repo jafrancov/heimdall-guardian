@@ -26,6 +26,18 @@ from ..core.verdict import Thresholds, evaluate
 from ..i18n import Message, msg, t
 
 SUPPRESSION_STATUSES = (BaselineStatus.ACCEPTED, BaselineStatus.FALSE_POSITIVE)
+
+
+def _suppression_of(
+    finding: Finding, suppressions: dict[str, Suppression]
+) -> dict[str, Any] | None:
+    """The suppression a suppressed finding carries into the run; None for the rest."""
+    if finding.baseline_status not in SUPPRESSION_STATUSES:
+        return None
+    suppression = suppressions.get(finding.fingerprint)
+    return suppression.record() if suppression is not None else None
+
+
 BASELINE_FORMAT = 3  # 3: English keys
 # Schema version (PRAGMA user_version). Version 1 is that of unmarked databases, with the
 # stored values in Spanish; version 2 stores neutral English codes. A database of another
@@ -292,6 +304,7 @@ class Store:
             seq = self._db.execute("SELECT COALESCE(MAX(seq), 0) FROM findings").fetchone()[0]
             for finding in result.findings:
                 finding.baseline_status = comparison.statuses[finding.fingerprint]
+                finding.suppression = _suppression_of(finding, suppressions)
                 row = self._db.execute(
                     "SELECT public_id FROM findings WHERE fingerprint = ?", (finding.fingerprint,)
                 ).fetchone()
@@ -399,7 +412,28 @@ class Store:
                 else t("storage.error.no_such_run", run=run_id)
             )
         data: dict[str, Any] = json.loads(row["payload"])
+        self._fill_suppressions(data)
         return migrate_payload(data)  # an old run is shown with the current edition
+
+    def _fill_suppressions(self, payload: dict[str, Any]) -> None:
+        """Gives runs saved before 1.1.0 the justification of their suppressed findings.
+
+        Those runs only kept the status; the reason is taken from the suppression still
+        in force for the same fingerprint, if there is one.
+        """
+        pending = [
+            item
+            for item in payload.get("findings") or []
+            if item.get("baseline_status") in {s.value for s in SUPPRESSION_STATUSES}
+            and "suppression" not in item
+        ]
+        if not pending:
+            return
+        suppressions = self._active_suppressions()
+        for item in pending:
+            suppression = suppressions.get(item.get("fingerprint", ""))
+            if suppression is not None and suppression.status == item["baseline_status"]:
+                item["suppression"] = suppression.record()
 
     # ---------------------------------------------------------- suppressions
 
@@ -480,6 +514,7 @@ class Store:
                 finding.baseline_status = BaselineStatus.NEW
             else:
                 finding.baseline_status = BaselineStatus.PERSISTENT
+            finding.suppression = _suppression_of(finding, suppressions)
 
         payload["findings"] = [finding.to_dict() for finding in findings]
         payload["summary"] = summarize(findings, len(payload.get("fixed") or []))

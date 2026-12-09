@@ -51,7 +51,11 @@ def _result(finding: dict[str, Any], with_baseline: bool) -> dict[str, Any]:
     if with_baseline and status in _BASELINE:
         result["baselineState"] = _BASELINE[status]
     if status in _SUPPRESSED:
-        result["suppressions"] = [{"kind": "external", "status": "accepted"}]
+        suppression: dict[str, Any] = {"kind": "external", "status": "accepted"}
+        justification = (finding.get("suppression") or {}).get("justification")
+        if justification:
+            suppression["justification"] = justification
+        result["suppressions"] = [suppression]
     return result
 
 

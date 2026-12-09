@@ -18,6 +18,10 @@ uv run hdl suppress <carpeta> HDL-2026-000012 --status accepted \
 - La justificación es obligatoria. Cuando pasa la fecha de revisión, el hallazgo vuelve a
   contar.
 - El cambio se ve de inmediato en el último análisis y en sus reportes.
+- Todos los reportes separan los hallazgos abiertos de los riesgos aceptados y los falsos
+  positivos: estos van en su propia sección (una hoja en Excel) con la justificación, quién
+  los marcó y cuándo, y la fecha de revisión, para que puedas enviar el reporte con los
+  motivos a la vista.
 - `hdl suppressions <carpeta>` las lista y `hdl unsuppress <carpeta> <id>` retira una.
 
 ## Por dónde empezar

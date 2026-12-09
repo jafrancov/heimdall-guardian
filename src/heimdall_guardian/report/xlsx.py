@@ -17,6 +17,8 @@ from . import text
 from .html import OPEN_STATUSES, coverage_colors
 from .plan import fix_plan, plan_line
 
+SUPPRESSED = text.SUPPRESSED_STATUSES
+
 # (header key in the catalog, finding field, column width)
 _COLUMNS: list[tuple[str, str | None, int]] = [
     ("report.xlsx.id", "id", 18),
@@ -106,6 +108,48 @@ def _cell(finding: dict[str, Any], key: str | None) -> Any:
     return safe_cell(value)
 
 
+def _suppressed_sheet(workbook: Workbook, payload: dict[str, Any]) -> None:
+    """Accepted risks and false positives with the recorded reason; no sheet if none."""
+    items = text.suppressed_findings(payload)
+    if not items:
+        return
+    sheet = workbook.create_sheet(t("report.xlsx.sheet.suppressed"))
+    columns = [(t("report.xlsx.id"), 18), (t("report.xlsx.severity"), 11),
+               (t("report.xlsx.baseline_status"), 17), (t("report.xlsx.title"), 46),
+               (t("report.xlsx.file"), 38), (t("report.xlsx.line"), 8),
+               (t("report.xlsx.rule"), 20), (t("report.suppressed.justification"), 60),
+               (t("report.suppressed.marked_by"), 20), (t("report.suppressed.marked_on"), 14),
+               (t("report.suppressed.review"), 16)]  # fmt: skip
+    sheet.append([title for title, _ in columns])
+    for cell in sheet[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor=NIGHT.lstrip("#"))
+        cell.alignment = Alignment(vertical="center", wrap_text=True)
+    for finding in items:
+        why = finding["why"]
+        sheet.append(
+            [
+                _cell(finding, "id"),
+                _cell(finding, "severity"),
+                _cell(finding, "baseline_status"),
+                _cell(finding, "title"),
+                _cell(finding, "file"),
+                _cell(finding, "line_start"),
+                _cell(finding, "rule_id"),
+                safe_cell(why["justification"]),
+                safe_cell(why["author"]),
+                safe_cell(why["date"]),
+                safe_cell(why["review"]),
+            ]
+        )
+        for cell in sheet[sheet.max_row]:
+            cell.alignment = Alignment(vertical="top", wrap_text=True)
+    for index, (_, width) in enumerate(columns, start=1):
+        sheet.column_dimensions[get_column_letter(index)].width = width
+    sheet.freeze_panes = "B2"
+    sheet.auto_filter.ref = sheet.dimensions
+
+
 def _omitted_sheet(workbook: Workbook, payload: dict[str, Any]) -> None:
     """Folders and files left out of the run; no sheet when nothing was omitted."""
     if not text.has_omitted(payload):
@@ -171,7 +215,8 @@ def write_xlsx(payload: dict[str, Any], path: Path) -> None:
         cell.alignment = Alignment(vertical="center", wrap_text=True)
 
     wrap = Alignment(vertical="top", wrap_text=True)
-    for finding in [*payload["findings"], *payload.get("fixed", [])]:
+    findings = [f for f in payload["findings"] if f["baseline_status"] not in SUPPRESSED]
+    for finding in [*findings, *payload.get("fixed", [])]:
         sheet.append([_cell(finding, key) for _, key, _ in _COLUMNS])
         row = sheet[sheet.max_row]
         for cell in row:
@@ -185,6 +230,7 @@ def write_xlsx(payload: dict[str, Any], path: Path) -> None:
         sheet.column_dimensions[get_column_letter(index)].width = width
     sheet.freeze_panes = "B2"
     sheet.auto_filter.ref = sheet.dimensions
+    _suppressed_sheet(workbook, payload)
 
     summary = workbook.create_sheet(t("report.xlsx.sheet.summary"))
     project, run = payload["project"], payload["run"]

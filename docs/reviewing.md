@@ -17,6 +17,9 @@ uv run hdl suppress <folder> HDL-2026-000012 --status accepted \
 - `--status` is `accepted` or `false_positive`.
 - The justification is mandatory. When the review date passes, the finding counts again.
 - The change shows up immediately in the latest analysis and its reports.
+- Every report keeps open findings apart from accepted risks and false positives: these go
+  in their own section (a sheet in Excel) with the justification, who marked them and when,
+  and the review date, so you can send the report with the reasons in sight.
 - `hdl suppressions <folder>` lists them and `hdl unsuppress <folder> <id>` removes one.
 
 ## Where to start

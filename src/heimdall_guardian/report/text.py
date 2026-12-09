@@ -123,3 +123,41 @@ def omitted_entries(payload: dict[str, Any], cap: int | None = None) -> tuple[li
 
 def has_omitted(payload: dict[str, Any]) -> bool:
     return any(omitted_counts(payload))
+
+
+SUPPRESSED_STATUSES = ("accepted", "false_positive")
+_SEVERITY_ORDER = ("critical", "high", "medium", "low", "info")
+
+
+def suppressed_findings(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Accepted or false-positive findings, most severe first, each with its reason.
+
+    Every item is the finding plus `why`: the justification, who marked it and when,
+    and the review date, already as text in the current language.
+    """
+    items = [f for f in payload["findings"] if f["baseline_status"] in SUPPRESSED_STATUSES]
+    items.sort(
+        key=lambda f: (
+            _SEVERITY_ORDER.index(f["severity"]) if f["severity"] in _SEVERITY_ORDER else 99,
+            f.get("id", ""),
+        )
+    )
+    return [{**f, "why": suppression_fields(f)} for f in items]
+
+
+def suppression_fields(finding: dict[str, Any]) -> dict[str, str]:
+    """Justification, author, date and review date of a suppressed finding, as text."""
+    data = finding.get("suppression") or {}
+    justification = str(data.get("justification") or "").strip()
+    author = str(data.get("author") or "").strip()
+    created = str(data.get("created") or "")[:10]
+    review = str(data.get("review_date") or "")[:10]
+    return {
+        "justification": justification or t("report.suppressed.no_justification"),
+        "author": author or "—",
+        "date": created or "—",
+        "by": t("report.suppressed.by", author=author, date=created)
+        if author and created
+        else (author or created or "—"),
+        "review": review or t("report.suppressed.no_review"),
+    }

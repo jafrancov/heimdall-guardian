@@ -91,7 +91,6 @@ td.wide { min-width: 260px; }
 .filters input[type=search] { flex: 1 1 220px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
 .filters select { padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: var(--card); }
 .finding { background: var(--card); border: 1px solid var(--line); border-left: 4px solid; border-radius: 6px; padding: 14px 18px; margin: 12px 0; break-inside: avoid; }
-.finding.suppressed { opacity: .65; }
 .finding header { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 6px; }
 .finding h3 { flex: 1 1 320px; }
 .finding .where { overflow-wrap: anywhere; margin-bottom: 8px; }
@@ -109,7 +108,7 @@ ul.plain { margin: 0; padding-left: 20px; }
 @media (max-width: 720px) { .cols { grid-template-columns: 1fr; } .filters { position: static; } .bar { grid-template-columns: 1fr; gap: 2px; } }
 @media print {
   body { background: #fff; font-size: 12px; } .filters { display: none; } .cover { color: var(--ink); background: none; border-bottom: 3px solid var(--ink); }
-  pre { background: #f2f3f5; color: var(--ink); white-space: pre-wrap; } h2 { break-after: avoid; } .finding.suppressed { opacity: 1; }
+  pre { background: #f2f3f5; color: var(--ink); white-space: pre-wrap; } h2 { break-after: avoid; }
 }
 </style>
 </head>
@@ -280,12 +279,12 @@ ul.plain { margin: 0; padding-left: 20px; }
     <input type="search" id="q" placeholder="{{ t('report.findings.search') }}" aria-label="{{ t('report.findings.search_aria') }}">
     <select id="f-sev" aria-label="{{ t('report.findings.severity') }}"><option value="">{{ t('report.findings.any_severity') }}</option>{% for s in severities %}<option value="{{ s }}">{{ s | lbl('severity') }}</option>{% endfor %}</select>
     <select id="f-cat" aria-label="{{ t('report.findings.category') }}"><option value="">{{ t('report.findings.any_category') }}</option>{% for c in p.summary.by_category %}{% if c != "dependencies" %}<option value="{{ c }}">{{ c | lbl('category') }}</option>{% endif %}{% endfor %}</select>
-    <select id="f-est" aria-label="{{ t('report.findings.status') }}"><option value="">{{ t('report.findings.any_status') }}</option>{% for st in ('new', 'persistent', 'accepted', 'false_positive') %}<option value="{{ st }}">{{ st | lbl('status') }}</option>{% endfor %}</select>
+    <select id="f-est" aria-label="{{ t('report.findings.status') }}"><option value="">{{ t('report.findings.any_status') }}</option>{% for st in ('new', 'persistent') %}<option value="{{ st }}">{{ st | lbl('status') }}</option>{% endfor %}</select>
     <select id="f-ori" aria-label="{{ t('report.findings.origin') }}"><option value="">{{ t('report.findings.any_origin') }}</option>{% for o in ('deterministic', 'ai') %}<option value="{{ o }}">{{ o | lbl('origin') }}</option>{% endfor %}</select>
     <span class="muted num" id="shown"></span>
   </div>
   {% for severity, items in groups %}{% for f in items %}
-  <article class="finding c{{ severities.index(severity) }}{{ ' suppressed' if f.baseline_status in ('accepted', 'false_positive') }}"
+  <article class="finding c{{ severities.index(severity) }}"
     data-sev="{{ f.severity }}" data-cat="{{ f.category }}" data-est="{{ f.baseline_status }}" data-ori="{{ f.origin }}">
     <header>
       <span class="badge b{{ severities.index(severity) }}">{{ f.severity | lbl('severity') }}</span>
@@ -333,6 +332,24 @@ ul.plain { margin: 0; padding-left: 20px; }
   </table></div>
   {% else %}<p class="empty">{{ t('report.dependencies.none') }}</p>{% endif %}
 </section>
+
+{% if suppressed %}
+<section id="suppressed">
+  <h2>{{ t('report.suppressed.title') }}</h2>
+  <p class="muted">{{ t('report.suppressed.help') }}</p>
+  <div class="scroll"><table>
+    <thead><tr><th>ID</th><th>{{ t('report.dependencies.severity') }}</th><th>{{ t('report.fixed.finding') }}</th><th>{{ t('report.dependencies.status') }}</th><th>{{ t('report.suppressed.justification') }}</th><th>{{ t('report.suppressed.marked_by') }}</th><th>{{ t('report.suppressed.review') }}</th></tr></thead>
+    <tbody>
+    {% for f in suppressed %}
+    <tr><td class="mono">{{ f.id }}</td><td><span class="badge b{{ severities.index(f.severity) }}">{{ f.severity | lbl('severity') }}</span></td>
+      <td class="wide">{{ text_of(f, 'title') }}<br><span class="muted mono">{% if f.category == 'dependencies' %}{{ f.snippet }} · {{ f.rule_id }} · {% endif %}{{ f.file }}{% if f.line_start %}:{{ f.line_start }}{% endif %}</span></td>
+      <td><span class="badge state {{ f.baseline_status }}">{{ f.baseline_status | lbl('status') }}</span></td>
+      <td class="wide">{{ f.why.justification }}</td><td>{{ f.why.by }}</td><td>{{ f.why.review }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endif %}
 
 {% if fixed %}
 <section id="fixed">

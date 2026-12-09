@@ -392,7 +392,11 @@ def _what_we_review(pdf: _Document, payload: dict[str, Any]) -> None:
 
 
 def _findings(pdf: _Document, payload: dict[str, Any]) -> None:
-    code = [f for f in payload["findings"] if f["category"] != Category.DEPENDENCIES]
+    code = [
+        f
+        for f in payload["findings"]
+        if f["category"] != Category.DEPENDENCIES and f["baseline_status"] in OPEN_STATUSES
+    ]
     pdf.heading(t("report.pdf.code_findings", count=len(code)))
     if not code:
         pdf.paragraph(t("report.findings.none"), 10, GRIS)
@@ -438,8 +442,41 @@ def _findings(pdf: _Document, payload: dict[str, Any]) -> None:
         pdf.paragraph(t("report.pdf.truncated", max=MAX_FINDINGS), 9, GRIS)
 
 
+def _suppressed(pdf: _Document, payload: dict[str, Any]) -> None:
+    """Accepted risks and false positives, apart from the open ones, with their reason."""
+    items = text.suppressed_findings(payload)
+    if not items:
+        return
+    pdf.heading(t("report.suppressed.pdf_title", count=len(items)))
+    pdf.paragraph(t("report.suppressed.help"), 9, GRIS)
+    pdf.grid(
+        [
+            "ID",
+            t("report.dependencies.severity"),
+            t("report.fixed.finding"),
+            t("report.suppressed.justification"),
+        ],
+        [
+            [
+                f["id"],
+                label(f["severity"], "severity"),
+                f"{text_of(f, 'title')}\n{_location(f)}\n{label(f['baseline_status'], 'status')}",
+                f"{f['why']['justification']}\n"
+                f"{t('report.suppressed.marked_by')}: {f['why']['by']}\n"
+                f"{t('report.suppressed.review')}: {f['why']['review']}",
+            ]
+            for f in items
+        ],
+        (32, 20, 58, 70),
+    )
+
+
 def _tables(pdf: _Document, payload: dict[str, Any]) -> None:
-    dependencies = [f for f in payload["findings"] if f["category"] == Category.DEPENDENCIES]
+    dependencies = [
+        f
+        for f in payload["findings"]
+        if f["category"] == Category.DEPENDENCIES and f["baseline_status"] in OPEN_STATUSES
+    ]
     if dependencies:
         pdf.heading(t("report.pdf.dependencies", count=len(dependencies)))
         pdf.grid(
@@ -556,6 +593,7 @@ def write_pdf(payload: dict[str, Any], path: Path) -> None:
     _what_we_review(pdf, payload)
     _findings(pdf, payload)
     _tables(pdf, payload)
+    _suppressed(pdf, payload)
     _annex(pdf, payload)
     pdf.output(str(path))
 

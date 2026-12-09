@@ -1,0 +1,106 @@
+rules:
+  - id: PHP-PATH-001
+    languages: [php]
+    severity: ERROR
+    mode: taint
+    message: >-
+      Request data (query string, form, cookies, uploaded file names, headers or
+      body) is used as a file path in a read, write, delete, copy or folder
+      operation. The visitor can walk out of the intended folder with ../ or
+      pick another file.
+    metadata:
+      cwe: "CWE-22"
+      owasp: "A01:2025 Broken Access Control"
+      severity_hdl: high
+      confidence: medium
+      message_es: >-
+        Datos de la petición (parámetros, formulario, cookies, nombres de archivos
+        subidos, cabeceras o cuerpo) se usan como ruta de archivo en una lectura,
+        escritura, borrado, copia u operación de carpeta. El visitante puede salir
+        de la carpeta prevista con ../ o elegir otro archivo.
+      title: "Request data in a file path (PHP)"
+      recommendation: >-
+        Do not build paths from request data. Map an id or a name from a fixed list
+        to the file, or keep only the file name with basename() and join it to a
+        fixed folder. If the folder must vary, check with realpath() that the result
+        stays inside the allowed root.
+      title_es: "Datos de la petición en una ruta de archivo (PHP)"
+      recommendation_es: >-
+        No armes rutas con datos de la petición. Relaciona un id o un nombre de una
+        lista fija con el archivo, o conserva solo el nombre con basename() y únelo
+        a una carpeta fija. Si la carpeta debe variar, comprueba con realpath() que
+        el resultado queda dentro de la raíz permitida.
+    # move_uploaded_file is left out on purpose: PHP-UPL-001 already reports its
+    # destination when request data reaches it.
+    pattern-sources:
+      - pattern: $_GET
+      - pattern: $_POST
+      - pattern: $_REQUEST
+      - pattern: $_COOKIE
+      - pattern: $_FILES
+      - patterns:
+          - pattern: $_SERVER[$K]
+          - metavariable-regex:
+              metavariable: $K
+              regex: ^['"](HTTP_[A-Za-z0-9_]*|REQUEST_URI|QUERY_STRING|PHP_SELF|PATH_INFO)['"]$
+      - pattern: getallheaders()
+      - pattern: apache_request_headers()
+      - pattern: file_get_contents('php://input')
+      - pattern: file_get_contents("php://input")
+      # Numeric and boolean filters cannot carry an injection payload.
+      - patterns:
+          - pattern-either:
+              - pattern: filter_input(...)
+              - pattern: filter_input_array(...)
+          - pattern-not: filter_input(..., FILTER_VALIDATE_INT, ...)
+          - pattern-not: filter_input_array(..., FILTER_VALIDATE_INT, ...)
+          - pattern-not: filter_input(..., FILTER_VALIDATE_FLOAT, ...)
+          - pattern-not: filter_input_array(..., FILTER_VALIDATE_FLOAT, ...)
+          - pattern-not: filter_input(..., FILTER_VALIDATE_BOOLEAN, ...)
+          - pattern-not: filter_input_array(..., FILTER_VALIDATE_BOOLEAN, ...)
+          - pattern-not: filter_input(..., FILTER_VALIDATE_BOOL, ...)
+          - pattern-not: filter_input_array(..., FILTER_VALIDATE_BOOL, ...)
+          - pattern-not: filter_input(..., FILTER_SANITIZE_NUMBER_INT, ...)
+          - pattern-not: filter_input_array(..., FILTER_SANITIZE_NUMBER_INT, ...)
+          - pattern-not: filter_input(..., FILTER_SANITIZE_NUMBER_FLOAT, ...)
+          - pattern-not: filter_input_array(..., FILTER_SANITIZE_NUMBER_FLOAT, ...)
+    pattern-sanitizers:
+      - pattern: basename(...)
+      - pattern: intval(...)
+      - pattern: (int) $X
+      - pattern: md5(...)
+      - pattern: sha1(...)
+      - pattern: hash(...)
+      # The value is stripped down to a safe character set (negated character class).
+      - patterns:
+          - pattern: preg_replace($RE, ...)
+          - metavariable-regex:
+              metavariable: $RE
+              regex: ^['"]/\^?\[\^[^\]]+\]\+?/[a-z]*['"]$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: fopen($P, ...)
+              - pattern: file_get_contents($P, ...)
+              - pattern: file_put_contents($P, ...)
+              - pattern: readfile($P, ...)
+              - pattern: file($P, ...)
+              - pattern: unlink($P, ...)
+              - pattern: rename($P, $OTHER, ...)
+              - pattern: rename($OTHER, $P, ...)
+              - pattern: copy($P, $OTHER, ...)
+              - pattern: copy($OTHER, $P, ...)
+              - pattern: mkdir($P, ...)
+              - pattern: rmdir($P, ...)
+              - pattern: opendir($P, ...)
+              - pattern: scandir($P, ...)
+              - pattern: $PDF->Output($P, 'F')
+              - pattern: $PDF->Output($P, "F")
+              - pattern: $PDF->Output('F', $P)
+              - pattern: $PDF->Output("F", $P)
+              - pattern: new SplFileObject($P, ...)
+          # The php://input literal is a request source, not a path.
+          - metavariable-regex:
+              metavariable: $P
+              regex: (?s)^(?!['"]php://)
+          - focus-metavariable: $P

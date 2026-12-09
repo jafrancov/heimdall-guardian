@@ -71,6 +71,7 @@ _TOOL_SLUGS = (
     "trivy",
     "osv",
     "vendored",
+    "vendored_unused",
     "opengrep",
     "bandit",
     "authz",

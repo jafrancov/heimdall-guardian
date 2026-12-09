@@ -29,6 +29,10 @@ cause, worst first: one line per vulnerable package with the version that fixes 
 findings, and one line per rule with how many findings and files it covers. AI suggestions
 are not included.
 
+## Unused copies of libraries
+
+Heimdall recognizes JavaScript libraries copied into the project (jQuery, elFinder...) and checks them against the vulnerability database. When no other file mentions a recognized copy by name (for example `elfinder.full.js` next to the `elfinder.min.js` your pages load), it reports `VEND-001` with low severity: delete the copy if nothing loads it, or mark the finding as a false positive if it is loaded dynamically.
+
 ## Folders to skip
 
 By default dependency and output folders are skipped: `node_modules`, `venv`, `.venv`,

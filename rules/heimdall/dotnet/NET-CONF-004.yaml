@@ -1,0 +1,41 @@
+rules:
+  - id: NET-CONF-004
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      Cookie without the HttpOnly or Secure flag (or with SameSite=None and no
+      Secure): scripts can read it and it can travel over unencrypted
+      connections.
+    metadata:
+      cwe: "CWE-1004"
+      owasp: "A02:2025 Security Misconfiguration"
+      severity_hdl: low
+      confidence: medium
+      title_es: "Cookie sin HttpOnly o Secure (.NET)"
+      title: "Cookie without HttpOnly or Secure (.NET)"
+      recommendation_es: >-
+        Marcar las cookies de sesión y de autenticación con HttpOnly = true y
+        Secure = true (CookieSecurePolicy.Always), y usar SameSite = Lax o
+        Strict; SameSite = None exige Secure.
+      recommendation: >-
+        Mark session and authentication cookies with HttpOnly = true and
+        Secure = true (CookieSecurePolicy.Always), and use SameSite = Lax or
+        Strict; SameSite = None requires Secure.
+      message_es: >-
+        Cookie sin la marca HttpOnly o Secure (o con SameSite=None y sin
+        Secure): los scripts pueden leerla y puede viajar por conexiones sin
+        cifrar.
+    pattern-either:
+      - pattern: new CookieOptions { ..., HttpOnly = false, ... }
+      - pattern: new CookieOptions { ..., Secure = false, ... }
+      - patterns:
+          - pattern: new CookieOptions { ..., SameSite = SameSiteMode.None, ... }
+          - pattern-not: new CookieOptions { ..., Secure = true, ... }
+      - pattern: $O.Cookie.HttpOnly = false;
+      - pattern: $O.Cookie.HttpOnly = HttpOnlyPolicy.None;
+      - pattern: $O.Cookie.SecurePolicy = CookieSecurePolicy.None;
+      - pattern: $O.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+      - pattern: new HttpCookie(...) { ..., HttpOnly = false, ... }
+      - pattern: new HttpCookie(...) { ..., Secure = false, ... }
+      - pattern: $C.HttpOnly = false;
+      - pattern: $C.Secure = false;

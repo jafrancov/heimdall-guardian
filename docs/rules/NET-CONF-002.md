@@ -1,14 +1,14 @@
-# NET-CONF-002: Insecure web.config (customErrors, debug, validateRequest)
+# NET-CONF-002: Insecure web.config (customErrors, debug, validateRequest, cookies)
 
 [Back to the rules catalog](index.md)
 
 ## What it detects
 
-ASP.NET configuration that is insecure for production: detailed errors visible, compilation in debug mode or request validation turned off.
+ASP.NET configuration that is insecure for production: detailed errors visible, compilation in debug mode, request validation turned off or cookies without HttpOnly or without the HTTPS-only flag.
 
 ## How to fix it
 
-Use customErrors mode="RemoteOnly" or "On", compilation debug="false" and keep validateRequest enabled.
+Use customErrors mode="RemoteOnly" or "On", compilation debug="false", keep validateRequest enabled and set &lt;httpCookies httpOnlyCookies="true" requireSSL="true" /&gt;.
 
 ## Why it matters
 

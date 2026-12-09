@@ -1,0 +1,97 @@
+rules:
+  - id: PHP-AUTH-003
+    languages: [php]
+    severity: WARNING
+    message: >-
+      The login checks a password and then stores the user in the session without
+      calling session_regenerate_id(). The session id stays the same before and after
+      login, so an attacker who planted a known id (session fixation) shares the
+      victim's authenticated session.
+    metadata:
+      cwe: "CWE-384"
+      owasp: "A07:2025 Authentication Failures"
+      severity_hdl: medium
+      confidence: medium
+      message_es: >-
+        El inicio de sesión comprueba una contraseña y luego guarda al usuario en la
+        sesión sin llamar a session_regenerate_id(). El id de sesión es el mismo antes
+        y después de entrar, así que un atacante que fijó un id conocido (fijación de
+        sesión) comparte la sesión autenticada de la víctima.
+      title: "Session id not renewed at login (session fixation)"
+      recommendation: >-
+        Call session_regenerate_id(true) right after the credentials are verified and
+        before (or just after) storing the user in $_SESSION.
+      title_es: "Id de sesión sin renovar al iniciar sesión (fijación de sesión)"
+      recommendation_es: >-
+        Llama a session_regenerate_id(true) justo después de verificar las credenciales
+        y antes (o justo después) de guardar al usuario en $_SESSION.
+    patterns:
+      - pattern: $_SESSION[...] = $V;
+      - pattern-either:
+          - pattern-inside: |
+              function $F(...) {
+                ...
+                <... password_verify(...) ...>;
+                ...
+              }
+          - patterns:
+              - pattern-inside: |
+                  if ($C) { ... }
+              - metavariable-regex:
+                  metavariable: $C
+                  regex: (?s).*(password_verify\s*\(|\b(md5|sha1|hash)\s*\(.*\$_(POST|REQUEST|GET)\b)
+          # A password-like request value is read in the same function (covers logins that
+          # check the password in a model call).
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      function $F(...) { ... <... $_POST[$K] ...>; ... }
+                  - pattern-inside: |
+                      function $F(...) { ... <... $_GET[$K] ...>; ... }
+                  - pattern-inside: |
+                      function $F(...) { ... <... $_REQUEST[$K] ...>; ... }
+                  - pattern-inside: |
+                      function $F(...) { ... <... filter_input($T, $K, ...) ...>; ... }
+              - metavariable-regex:
+                  metavariable: $K
+                  regex: (?i)^['"].*(pass|pwd|clave|contrase).*['"]$
+          # The same at script level: the read comes first in the block or in an enclosing
+          # one, and the assignment is outside any function.
+          - patterns:
+              - pattern: $_SESSION[...] = $V;
+              - pattern-either:
+                  - pattern-inside: |
+                      <... $_POST[$K] ...>;
+                      ...
+                  - pattern-inside: |
+                      <... $_GET[$K] ...>;
+                      ...
+                  - pattern-inside: |
+                      <... $_REQUEST[$K] ...>;
+                      ...
+                  - pattern-inside: |
+                      <... filter_input($T, $K, ...) ...>;
+                      ...
+              - metavariable-regex:
+                  metavariable: $K
+                  regex: (?i)^['"].*(pass|pwd|clave|contrase).*['"]$
+              - pattern-not-inside: |
+                  function $F(...) { ... }
+      # Only the first assignment of a block is reported.
+      - pattern-not-inside: |
+          $_SESSION[...] = $W;
+          ...
+          $_SESSION[...] = $V;
+      # No renewal anywhere in the same function or file, before or after the assignment.
+      - pattern-not-inside: |
+          function $F(...) {
+            ...
+            session_regenerate_id(...);
+            ...
+          }
+      - pattern-not-inside: |
+          ...
+          session_regenerate_id(...);
+      - pattern-not-inside: |
+          session_regenerate_id(...);
+          ...

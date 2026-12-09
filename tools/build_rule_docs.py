@@ -43,6 +43,7 @@ SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 
 STACK_NAMES = {
     "dart": "Dart and Flutter",
+    "docker": "Dockerfile",
     "django": "Python and Django",
     "dotnet": ".NET",
     "kotlin": "Kotlin and Android",

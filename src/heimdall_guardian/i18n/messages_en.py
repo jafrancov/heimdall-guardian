@@ -287,6 +287,7 @@ MESSAGES: dict[str, str] = {
     "ui.tool.trivy": "Dependencies and configuration",
     "ui.tool.osv": "Dependencies (second source)",
     "ui.tool.vendored": "Copied libraries",
+    "ui.tool.vendored_unused": "Unused library copies",
     "ui.tool.opengrep": "Built-in code rules",
     "ui.tool.opengrep_for": "{names} code (built-in rules)",
     "ui.list.and": "{first} and {last}",
@@ -1685,6 +1686,16 @@ MESSAGES: dict[str, str] = {
         "Check the session cookie's attributes: it should carry `HttpOnly` so that scripts on the "
         "page cannot read it."
     ),
+    "owasp.hint.CWE-113": (
+        "Find where the header value comes from. A download name or header taken from the request "
+        "should be encoded (`rawurlencode`, `encodeURIComponent`, `Uri.EscapeDataString`) or "
+        "replaced by a name the server decides."
+    ),
+    "owasp.hint.CWE-384": (
+        "Read the login code: after the password check succeeds, the session id must be renewed "
+        "(`session_regenerate_id(true)`, `req.session.regenerate`) before the user is stored in "
+        "the session."
+    ),
     "adapter.opengrep.default_recommendation": "Review and fix the flagged code.",
     "adapter.bandit.recommendation": (
         "Review the flagged use and apply the safe alternative described in the reference."
@@ -1718,6 +1729,16 @@ MESSAGES: dict[str, str] = {
     "adapter.vendored.rec_no_fix": (
         "No fixed version of {package} has been published yet: evaluate mitigations or replace "
         "the copied library."
+    ),
+    "adapter.vendored_unused.title": "Copy of {name} {version} that nothing loads",
+    "adapter.vendored_unused.description": (
+        "{file} is a copy of {name} {version}, but no other file in the project mentions its "
+        "name, so it looks unused. Code that is not loaded still gets flagged by other "
+        "scanners and may be loaded by mistake later."
+    ),
+    "adapter.vendored_unused.recommendation": (
+        "Delete the copy if nothing loads it. If it is loaded dynamically, keep it and mark "
+        "this finding as a false positive."
     ),
     "adapter.trivy.rec_fixed": "Update {package} to version {version} or later.",
     "adapter.trivy.default_resolution": "Fix the flagged configuration.",

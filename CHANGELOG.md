@@ -3,6 +3,28 @@
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Before 1.0.0, a change in the middle number could include breaking changes.
 
+## [1.3.0] - 2026-12-08
+
+### Added
+- File paths from request data: PHP-PATH-001, DJ-PATH-001 and NET-PATH-001 (high) follow
+  request values into file reads, writes, deletes and directory calls (`basename`,
+  `Path.GetFileName` and casts clean them). Node.js already had NODE-PATH-001.
+- Download names and header values from request data: PHP-HDR-001, NODE-HDR-001,
+  DJ-HDR-001 and NET-HDR-001 (low). Runtimes block line breaks in headers; the risk left is a
+  spoofed file name or header value.
+- Session and cookies: PHP-AUTH-003 and NODE-AUTH-001 (medium) report a login that stores
+  the user in the session without renewing the session id (session fixation);
+  PHP-CONF-003 and NET-CONF-004 (low) report session or auth cookies without `HttpOnly` or
+  `Secure`, in code and in `php.ini`, `.user.ini` and `.htaccess`; NET-CONF-002 also reads
+  `<httpCookies>` in `web.config`.
+- PHP-IDOR-001 (low, low confidence): a record fetched by an id from the request inside a
+  function that never looks at the session user or owner; a point to review.
+- Dockerfile rules (new pack): DOCKER-CONF-001, -002 and -003 (low) report `apt-get install`,
+  `apk add`, `pip install` and `npm install -g` without pinned versions.
+- VEND-001 (low): a copy of a recognized JavaScript library that no other file of the project
+  mentions, such as an unminified build next to the minified one the pages load. Other
+  scanners still report issues in code that is never served; deleting the copy removes them.
+
 ## [1.2.0] - 2026-12-08
 
 ### Added

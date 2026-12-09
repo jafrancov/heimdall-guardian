@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .files import is_text
+
 # How much of each file is read: banners sit at the top of JS files; PHP classes declare their
 # version a bit further down.
 HEAD_BYTES = {".js": 64 * 1024, ".php": 512 * 1024}
@@ -257,3 +259,82 @@ def detect(root: Path, files: Iterable[str]) -> tuple[VendoredLibrary, ...]:
                 )
             )
     return tuple(sorted(found, key=lambda lib: lib.file))
+
+
+# Files that can load a script by name. PHP libraries are not judged: include chains and
+# autoloaders make a missing mention too uncertain.
+REFERENCE_SUFFIXES = frozenset(
+    {
+        ".html", ".htm", ".php", ".phtml", ".js", ".mjs", ".ts", ".jsx", ".tsx", ".vue",
+        ".svelte", ".twig", ".tpl", ".cshtml", ".razor", ".aspx", ".ascx", ".master", ".jsp",
+        ".erb", ".hbs", ".ejs", ".py", ".json", ".config", ".xml",
+    }
+)  # fmt: skip
+
+# At most this much of each file is read when looking for mentions.
+REFERENCE_READ_BYTES = 2 * 1024 * 1024
+
+_VARIANT = re.compile(r"\.(?:min|full|dev)$", re.I)
+
+
+def _stem(name: str) -> str:
+    """The file name without `.js` and without a trailing `.min`, `.full` or `.dev`."""
+    base = name[: -len(".js")] if name.lower().endswith(".js") else name
+    return _VARIANT.sub("", base)
+
+
+def _read_text(path: Path) -> str:
+    try:
+        if path.is_symlink() or not is_text(path):
+            return ""
+        with path.open("rb") as handle:
+            return handle.read(REFERENCE_READ_BYTES).decode("utf-8", errors="ignore")
+    except OSError:
+        return ""
+
+
+def unreferenced(
+    root: Path, files: Iterable[str], libraries: Iterable[VendoredLibrary]
+) -> tuple[VendoredLibrary, ...]:
+    """JavaScript libraries whose file name no other text file of the tree mentions.
+
+    `files` is the exclusion-filtered list of the run, so skipped folders are never read. A
+    library also counts as referenced when its name without `.min`, `.full` or `.dev` is
+    mentioned, but only if no other copy of the same library sits next to it: a page that
+    loads `lib.min.js` does not save `lib.full.js`. Nothing is executed or written.
+    """
+    candidates = [lib for lib in libraries if PurePosixPath(lib.file).suffix.lower() == ".js"]
+    if not candidates:
+        return ()
+    groups: dict[tuple[str, str, str], int] = {}
+    for lib in candidates:
+        posix = PurePosixPath(lib.file)
+        key = (lib.package, posix.parent.as_posix(), _stem(posix.name).lower())
+        groups[key] = groups.get(key, 0) + 1
+    needles: dict[str, tuple[str, ...]] = {}
+    for lib in candidates:
+        posix = PurePosixPath(lib.file)
+        names = [posix.name.lower()]
+        stem = _stem(posix.name)
+        key = (lib.package, posix.parent.as_posix(), stem.lower())
+        if groups[key] == 1 and f"{stem}.js".lower() != names[0]:
+            names.append(f"{stem}.js".lower())
+        needles[lib.file] = tuple(names)
+    pending = set(needles)
+    for relative in files:
+        if not pending:
+            break
+        if PurePosixPath(relative).suffix.lower() not in REFERENCE_SUFFIXES:
+            continue
+        # Only the files that could be saved by this one are worth reading it for.
+        if pending == {relative}:
+            continue
+        text = _read_text(root / relative).lower()
+        if not text:
+            continue
+        for file in [f for f in pending if f != relative]:
+            if any(name in text for name in needles[file]):
+                pending.discard(file)
+    return tuple(
+        sorted((lib for lib in candidates if lib.file in pending), key=lambda lib: lib.file)
+    )

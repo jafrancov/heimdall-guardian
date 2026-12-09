@@ -1,0 +1,135 @@
+rules:
+  - id: NODE-AUTH-001
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      The session is not regenerated after checking the password: a session
+      identifier set before login stays valid afterwards (session fixation).
+    metadata:
+      cwe: "CWE-384"
+      owasp: "A07:2025 Authentication Failures"
+      severity_hdl: medium
+      confidence: medium
+      title_es: "Sesión no regenerada al iniciar sesión (Express)"
+      title: "Session not regenerated at login (Express)"
+      recommendation_es: >-
+        Llamar a req.session.regenerate() justo después de validar las
+        credenciales y guardar los datos del usuario en la sesión nueva (o
+        usar req.login() de Passport 0.6 o posterior, que la regenera).
+      recommendation: >-
+        Call req.session.regenerate() right after the credentials are
+        validated and store the user data in the new session (or use
+        req.login() from Passport 0.6 or later, which regenerates it).
+      message_es: >-
+        La sesión no se regenera después de validar la contraseña: un
+        identificador de sesión fijado antes del inicio de sesión sigue
+        siendo válido después (fijación de sesión).
+    patterns:
+      - pattern: req.session.$K = $V
+      - metavariable-regex:
+          metavariable: $K
+          regex: (?i).*(user|uid|account|auth|login).*
+      - pattern-inside:
+          pattern-either:
+            - pattern: |
+                function (...) { ... <... bcrypt.compare(...) ...>; ... }
+            - pattern: |
+                function $N(...) { ... <... bcrypt.compare(...) ...>; ... }
+            - pattern: |
+                async function $N(...) { ... <... bcrypt.compare(...) ...>; ... }
+            - pattern: |
+                (...) => { ... <... bcrypt.compare(...) ...>; ... }
+            - pattern: |
+                async (...) => { ... <... bcrypt.compare(...) ...>; ... }
+            - pattern: |
+                function (...) { ... <... bcrypt.compareSync(...) ...>; ... }
+            - pattern: |
+                function $N(...) { ... <... bcrypt.compareSync(...) ...>; ... }
+            - pattern: |
+                async function $N(...) { ... <... bcrypt.compareSync(...) ...>; ... }
+            - pattern: |
+                (...) => { ... <... bcrypt.compareSync(...) ...>; ... }
+            - pattern: |
+                async (...) => { ... <... bcrypt.compareSync(...) ...>; ... }
+            - pattern: |
+                function (...) { ... <... bcryptjs.compare(...) ...>; ... }
+            - pattern: |
+                function $N(...) { ... <... bcryptjs.compare(...) ...>; ... }
+            - pattern: |
+                async function $N(...) { ... <... bcryptjs.compare(...) ...>; ... }
+            - pattern: |
+                (...) => { ... <... bcryptjs.compare(...) ...>; ... }
+            - pattern: |
+                async (...) => { ... <... bcryptjs.compare(...) ...>; ... }
+            - pattern: |
+                function (...) { ... <... bcryptjs.compareSync(...) ...>; ... }
+            - pattern: |
+                function $N(...) { ... <... bcryptjs.compareSync(...) ...>; ... }
+            - pattern: |
+                async function $N(...) { ... <... bcryptjs.compareSync(...) ...>; ... }
+            - pattern: |
+                (...) => { ... <... bcryptjs.compareSync(...) ...>; ... }
+            - pattern: |
+                async (...) => { ... <... bcryptjs.compareSync(...) ...>; ... }
+            - pattern: |
+                function (...) { ... <... argon2.verify(...) ...>; ... }
+            - pattern: |
+                function $N(...) { ... <... argon2.verify(...) ...>; ... }
+            - pattern: |
+                async function $N(...) { ... <... argon2.verify(...) ...>; ... }
+            - pattern: |
+                (...) => { ... <... argon2.verify(...) ...>; ... }
+            - pattern: |
+                async (...) => { ... <... argon2.verify(...) ...>; ... }
+            - pattern: |
+                function (...) { ... <... crypto.timingSafeEqual(...) ...>; ... }
+            - pattern: |
+                function $N(...) { ... <... crypto.timingSafeEqual(...) ...>; ... }
+            - pattern: |
+                async function $N(...) { ... <... crypto.timingSafeEqual(...) ...>; ... }
+            - pattern: |
+                (...) => { ... <... crypto.timingSafeEqual(...) ...>; ... }
+            - pattern: |
+                async (...) => { ... <... crypto.timingSafeEqual(...) ...>; ... }
+      - pattern-not-inside:
+          pattern-either:
+            - pattern: |
+                function (...) { ... <... req.session.regenerate(...) ...>; ... }
+            - pattern: |
+                function $N(...) { ... <... req.session.regenerate(...) ...>; ... }
+            - pattern: |
+                async function $N(...) { ... <... req.session.regenerate(...) ...>; ... }
+            - pattern: |
+                (...) => { ... <... req.session.regenerate(...) ...>; ... }
+            - pattern: |
+                async (...) => { ... <... req.session.regenerate(...) ...>; ... }
+            - pattern: |
+                function (...) { ... <... request.session.regenerate(...) ...>; ... }
+            - pattern: |
+                function $N(...) { ... <... request.session.regenerate(...) ...>; ... }
+            - pattern: |
+                async function $N(...) { ... <... request.session.regenerate(...) ...>; ... }
+            - pattern: |
+                (...) => { ... <... request.session.regenerate(...) ...>; ... }
+            - pattern: |
+                async (...) => { ... <... request.session.regenerate(...) ...>; ... }
+            - pattern: |
+                function (...) { ... <... req.login(...) ...>; ... }
+            - pattern: |
+                function $N(...) { ... <... req.login(...) ...>; ... }
+            - pattern: |
+                async function $N(...) { ... <... req.login(...) ...>; ... }
+            - pattern: |
+                (...) => { ... <... req.login(...) ...>; ... }
+            - pattern: |
+                async (...) => { ... <... req.login(...) ...>; ... }
+            - pattern: |
+                function (...) { ... <... req.logIn(...) ...>; ... }
+            - pattern: |
+                function $N(...) { ... <... req.logIn(...) ...>; ... }
+            - pattern: |
+                async function $N(...) { ... <... req.logIn(...) ...>; ... }
+            - pattern: |
+                (...) => { ... <... req.logIn(...) ...>; ... }
+            - pattern: |
+                async (...) => { ... <... req.logIn(...) ...>; ... }

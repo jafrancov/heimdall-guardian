@@ -1,0 +1,82 @@
+rules:
+  - id: NET-PATH-001
+    languages: [csharp]
+    severity: ERROR
+    mode: taint
+    message: >-
+      Request data (a controller action parameter, Request.Query,
+      Request.Form or an uploaded file name) forms a file path
+      (System.IO.File, FileStream, PhysicalFile, Directory...) without being
+      reduced to a file name: it allows reading, writing or deleting files
+      outside the intended folder (path traversal).
+    metadata:
+      cwe: "CWE-22"
+      owasp: "A01:2025 Broken Access Control"
+      severity_hdl: high
+      confidence: medium
+      title_es: "Acceso a archivos con ruta controlada por la petición (.NET)"
+      title: "File access with a request-controlled path (.NET)"
+      recommendation_es: >-
+        Reducir la entrada a un nombre con Path.GetFileName() o una lista
+        blanca, combinarlo con una carpeta base fija, resolver con
+        Path.GetFullPath y comprobar que el resultado siga dentro de ella.
+      recommendation: >-
+        Reduce the input to a file name with Path.GetFileName() or an
+        allowlist, combine it with a fixed base folder, resolve it with
+        Path.GetFullPath and check that the result is still inside it.
+      message_es: >-
+        Datos de la petición (un parámetro de acción del controlador,
+        Request.Query, Request.Form o el nombre de un archivo subido) forman
+        la ruta de un archivo (System.IO.File, FileStream, PhysicalFile,
+        Directory…) sin reducirla a un nombre de archivo: permite leer,
+        escribir o borrar archivos fuera de la carpeta prevista (path
+        traversal).
+    pattern-sources:
+      - pattern: Request.Query[...]
+      - pattern: Request.Form[...]
+      - pattern: Request.Headers[...]
+      - pattern: Request.Cookies[...]
+      - pattern: $F.FileName
+      - patterns:
+          - pattern: |
+              class $C { $T $M(..., string $X, ...) {...} }
+          - metavariable-regex:
+              metavariable: $C
+              regex: .*Controller$
+          - focus-metavariable: $X
+    pattern-sanitizers:
+      - pattern: Path.GetFileName(...)
+      - pattern: Path.GetFileNameWithoutExtension(...)
+      - pattern: int.Parse(...)
+      - pattern: int.TryParse(...)
+      - pattern: Guid.Parse(...)
+      - pattern: Guid.TryParse(...)
+      - pattern: Convert.ToInt32(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: File.$M($P, ...)
+              - pattern: System.IO.File.$M($P, ...)
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(ReadAllText|ReadAllTextAsync|ReadAllBytes|ReadAllBytesAsync|ReadAllLines|ReadLines|WriteAllText|WriteAllTextAsync|WriteAllBytes|WriteAllBytesAsync|WriteAllLines|AppendAllText|Open|OpenRead|OpenWrite|OpenText|Create|Delete|Copy|Move|Exists)$
+          - focus-metavariable: $P
+      - patterns:
+          - pattern-either:
+              - pattern: new FileStream($P, ...)
+              - pattern: new System.IO.FileStream($P, ...)
+          - focus-metavariable: $P
+      - patterns:
+          - pattern: new StreamReader($P, ...)
+          - focus-metavariable: $P
+      - patterns:
+          - pattern: PhysicalFile($P, ...)
+          - focus-metavariable: $P
+      - patterns:
+          - pattern-either:
+              - pattern: Directory.$M($P, ...)
+              - pattern: System.IO.Directory.$M($P, ...)
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(Delete|CreateDirectory|GetFiles|GetDirectories|EnumerateFiles|Move)$
+          - focus-metavariable: $P

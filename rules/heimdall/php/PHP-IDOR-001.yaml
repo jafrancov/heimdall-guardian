@@ -1,0 +1,92 @@
+rules:
+  - id: PHP-IDOR-001
+    languages: [php]
+    severity: INFO
+    mode: taint
+    message: >-
+      An id taken from the request is used to fetch a record, and the function never
+      refers to the logged-in user or to an owner. If the record belongs to someone
+      else, changing the id may expose it (insecure direct object reference). This is
+      a review point: the check may live in the caller, in a global scope or in the
+      query.
+    metadata:
+      cwe: "CWE-639"
+      owasp: "A01:2025 Broken Access Control"
+      severity_hdl: low
+      confidence: low
+      message_es: >-
+        Un id tomado de la petición se usa para obtener un registro y la función no
+        menciona al usuario con sesión ni a un propietario. Si el registro es de otra
+        persona, cambiar el id puede exponerlo (referencia directa insegura a objetos).
+        Es un punto de revisión: la comprobación puede estar en quien llama, en un
+        alcance global o en la consulta.
+      title: "Record fetched by a request id without an ownership check (PHP)"
+      recommendation: >-
+        Check that the record belongs to the current user before returning or changing it:
+        add the owner to the query (WHERE id = ? AND user_id = ?) or load it through the
+        user's own relation, and answer 404 or 403 otherwise.
+      title_es: "Registro obtenido por un id de la petición sin comprobar al propietario (PHP)"
+      recommendation_es: >-
+        Comprueba que el registro pertenece al usuario actual antes de devolverlo o
+        cambiarlo: agrega al propietario a la consulta (WHERE id = ? AND user_id = ?) o
+        cárgalo por la relación del propio usuario, y responde 404 o 403 en caso contrario.
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $_GET[$K]
+              - pattern: $_POST[$K]
+              - pattern: $_REQUEST[$K]
+          - metavariable-regex:
+              metavariable: $K
+              regex: (?i)^['"](?:(?:[a-z0-9]+_)*id(?:_[a-z0-9_]+)?|id[a-z][a-z0-9_]*)['"]$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: mysqli_query($C, $ID, ...)
+              - pattern: mysql_query($ID, ...)
+              - pattern: pg_query($C, $ID)
+              - pattern: $DB->query($ID, ...)
+              - pattern: $DB->prepare($ID, ...)
+              - pattern: $S->execute([..., $ID, ...])
+              - pattern: $S->bind_param($T, ..., $ID, ...)
+              - pattern: $S->bindParam($N, $ID, ...)
+              - pattern: $S->bindValue($N, $ID, ...)
+              - pattern: $M->find($ID)
+              - pattern: $M->findOrFail($ID)
+              - pattern: $M::find($ID)
+              - pattern: $M::findOrFail($ID)
+          - pattern-inside: |
+              function $F(...) { ... }
+          # Any mention of the session user or an owner in the function counts as a check.
+          - pattern-not-inside: |
+              function $F(...) { ... <... $_SESSION ...>; ... }
+          - pattern-not-inside: |
+              function $F(...) { ... <... Auth::$X ...>; ... }
+          - pattern-not-inside: |
+              function $F(...) { ... <... auth(...) ...>; ... }
+          - pattern-not-inside: |
+              function $F(...) { ... <... $O->user() ...>; ... }
+          - pattern-not-inside:
+              patterns:
+                - pattern: |
+                    function $F(...) { ... <... $O->$PROP ...>; ... }
+                - metavariable-regex:
+                    metavariable: $PROP
+                    regex: (?i).*(owner|user_id|iduser|current_user).*
+          - pattern-not-inside:
+              patterns:
+                - pattern: |
+                    function $F(...) { ... <... $VAR ...>; ... }
+                - metavariable-regex:
+                    metavariable: $VAR
+                    regex: (?i)^\$.*(owner|user_id|iduser|current_user).*$
+          - pattern-not-inside:
+              patterns:
+                - pattern: |
+                    function $F(...) { ... <... $FN(...) ...>; ... }
+                - metavariable-regex:
+                    metavariable: $FN
+                    regex: (?i).*(owner|user_id|iduser|current_user).*
+          - pattern-not-inside: |
+              function $F(...) { ... <... "=~/(?i).*(owner|user_id|iduser|current_user).*/" ...>; ... }
+          - focus-metavariable: $ID

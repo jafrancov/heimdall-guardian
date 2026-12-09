@@ -10,12 +10,14 @@ from helpers import FakeAdapter, make_finding
 
 from heimdall_guardian import i18n
 from heimdall_guardian.adapters import default_adapters
-from heimdall_guardian.adapters.base import AdapterResult
+from heimdall_guardian.adapters.base import AdapterResult, ScanContext
 from heimdall_guardian.adapters.vendored import VendoredAdapter, write_lockfiles
+from heimdall_guardian.adapters.vendored_unused import VendoredUnusedAdapter
 from heimdall_guardian.core.files import DEFAULT_EXCLUDED_DIRS, Exclusions
-from heimdall_guardian.core.finding import Category, Severity
+from heimdall_guardian.core.finding import Category, Finding, Severity
+from heimdall_guardian.core.profiles import Module
 from heimdall_guardian.core.runner import build_plan, run_scan
-from heimdall_guardian.core.vendored import LIBRARIES, VendoredLibrary, detect
+from heimdall_guardian.core.vendored import LIBRARIES, VendoredLibrary, detect, unreferenced
 from heimdall_guardian.storage import Store
 
 # Synthetic files: a banner or a version constant written for these tests, never library code.
@@ -403,3 +405,133 @@ def _context(tmp_path: Path, libs, modules=None):
         workdir=work,
         vendored=libs,
     )
+
+
+# --- Copies that nothing loads (VEND-001) ---
+
+_ELFINDER_BANNER = "/*!\n * elFinder - file manager for web\n * Version 2.1.57 (synthetic)\n */\n"
+
+
+def _elfinder_tree(tmp_path: Path, extra: dict[str, str]) -> Path:
+    _write(
+        tmp_path,
+        {
+            "fm/elfinder.min.js": _ELFINDER_BANNER,
+            "fm/elfinder.full.js": _ELFINDER_BANNER,
+            **extra,
+        },
+    )
+    return tmp_path
+
+
+def _unused(root: Path, files: list[str] | None = None) -> list[str]:
+    listed = (
+        files
+        if files is not None
+        else sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+    )
+    return [lib.file for lib in unreferenced(root, listed, detect(root, listed))]
+
+
+def test_full_copy_next_to_a_loaded_min_copy_is_unreferenced(tmp_path: Path):
+    root = _elfinder_tree(tmp_path, {"page.html": '<script src="fm/elfinder.min.js"></script>'})
+    assert _unused(root) == ["fm/elfinder.full.js"]
+
+
+def test_copy_loaded_from_a_page_is_referenced(tmp_path: Path):
+    _write(
+        tmp_path,
+        {
+            "js/jq.min.js": "/*! jQuery v2.1.1 | synthetic */\n",
+            "index.html": '<script src="js/jq.min.js"></script>',
+        },
+    )
+    assert _unused(tmp_path) == []
+
+
+def test_copy_mentioned_only_by_itself_is_unreferenced(tmp_path: Path):
+    _write(tmp_path, {"js/jq.min.js": "/*! jQuery v2.1.1 | synthetic */\n// jq.min.js\n"})
+    assert _unused(tmp_path) == ["js/jq.min.js"]
+
+
+def test_stem_mention_saves_a_lone_copy_but_not_one_with_siblings(tmp_path: Path):
+    _write(
+        tmp_path,
+        {
+            "a/jq.min.js": "/*! jQuery v2.1.1 | synthetic */\n",
+            "b/elfinder.min.js": _ELFINDER_BANNER,
+            "b/elfinder.full.js": _ELFINDER_BANNER,
+            "page.html": '<script src="a/jq.js"></script><script src="b/elfinder.js"></script>',
+        },
+    )
+    assert _unused(tmp_path) == ["b/elfinder.full.js", "b/elfinder.min.js"]
+
+
+def test_excluded_files_are_never_read(tmp_path: Path):
+    root = _elfinder_tree(tmp_path, {"skipped/page.html": "elfinder.full.js elfinder.min.js"})
+    listed = ["fm/elfinder.min.js", "fm/elfinder.full.js"]
+    assert _unused(root, listed) == ["fm/elfinder.full.js", "fm/elfinder.min.js"]
+    plan = build_plan(root, profile="standard", exclusions=Exclusions(dirs=("skipped",)))
+    assert "skipped/page.html" not in plan.tree.analyzable
+    assert unreferenced(root, plan.tree.analyzable, plan.vendored) == plan.vendored
+
+
+def test_php_libraries_are_not_judged(tmp_path: Path):
+    lib = VendoredLibrary("lib/class.phpmailer.php", "PHPMailer", "Packagist", "p/p", "5.2.9")
+    _write(tmp_path, {lib.file: "<?php\n"})
+    assert unreferenced(tmp_path, [lib.file], [lib]) == ()
+
+
+def test_adapter_reports_one_low_dependency_finding_per_copy(tmp_path: Path):
+    root = _elfinder_tree(tmp_path, {"page.html": '<script src="fm/elfinder.min.js"></script>'})
+    plan = build_plan(root, profile="standard")
+    result = run_scan(plan, adapters=[VendoredUnusedAdapter()])
+    found = [f for f in result.findings if f.rule_id == "VEND-001"]
+    assert [f.file for f in found] == ["fm/elfinder.full.js"]
+    finding = found[0]
+    assert finding.category == Category.DEPENDENCIES
+    assert finding.severity == Severity.LOW
+    assert finding.line_start == 1
+    assert "elFinder" in finding.title
+    assert "2.1.57" in finding.title
+    assert "elFinder" in finding.description
+    assert "false positive" in finding.recommendation
+    # Third-party dependency findings are not set aside like code-rule findings.
+    assert [t.name for t in result.tools if t.name == "vendored_unused"] == ["vendored_unused"]
+
+
+def test_adapter_fingerprint_and_texts_do_not_depend_on_language(tmp_path: Path):
+    root = _elfinder_tree(tmp_path, {})
+    plan = build_plan(root, profile="standard")
+    ctx_findings: list[list[Finding]] = []
+    for lang in ("en", "es"):
+        i18n.set_override(lang)
+        try:
+            ctx_findings.append(run_scan(plan, adapters=[VendoredUnusedAdapter()]).findings)
+        finally:
+            i18n.set_override(None)
+    en, es = ctx_findings
+    assert [f.fingerprint for f in en] == [f.fingerprint for f in es]
+    assert en[0].texts["es"]["title"] != en[0].texts["en"]["title"]
+
+
+def test_adapter_needs_the_dependency_module_and_a_recognized_copy(tmp_path: Path):
+    root = _elfinder_tree(tmp_path, {})
+    assert VendoredUnusedAdapter().is_available()
+    assert any(isinstance(a, VendoredUnusedAdapter) for a in default_adapters())
+    quick = build_plan(root, profile="custom", custom_modules=frozenset({Module.SAST}))
+    assert run_scan(quick, adapters=[VendoredUnusedAdapter()]).findings == []
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    (empty / "a.txt").write_text("x", encoding="utf-8")
+    plan = build_plan(empty, profile="standard")
+    ctx = ScanContext(
+        root=empty,
+        files=plan.tree.analyzable,
+        modules=plan.modules,
+        stacks=frozenset(),
+        exclusions=plan.exclusions,
+        workdir=tmp_path,
+        vendored=plan.vendored,
+    )
+    assert not VendoredUnusedAdapter().applies(ctx)

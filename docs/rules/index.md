@@ -1,6 +1,6 @@
 # Rules catalog
 
-Heimdall Guardian ships 129 own rules in Opengrep format. This catalog is generated from the rule files, so it always matches the version you install.
+Heimdall Guardian ships 144 own rules in Opengrep format. This catalog is generated from the rule files, so it always matches the version you install.
 
 ## Dart and Flutter
 
@@ -30,6 +30,7 @@ Heimdall Guardian ships 129 own rules in Opengrep format. This catalog is genera
 | [DJ-AUTH-002](DJ-AUTH-002.md) | View without authentication (Django, CBV) | HIGH | LOW | CWE-306 | A01:2025 Broken Access Control |
 | [DJ-AUTH-003](DJ-AUTH-003.md) | API without authentication: AllowAny (DRF) | HIGH | MEDIUM | CWE-306 | A01:2025 Broken Access Control |
 | [DJ-CONF-001](DJ-CONF-001.md) | DEBUG turned on in settings | HIGH | MEDIUM | CWE-489 | A02:2025 Security Misconfiguration |
+| [DJ-PATH-001](DJ-PATH-001.md) | File access with a request-controlled path (Django) | HIGH | MEDIUM | CWE-22 | A01:2025 Broken Access Control |
 | [DJ-SQL-001](DJ-SQL-001.md) | Dynamic SQL in a direct query (Django) | HIGH | MEDIUM | CWE-89 | A05:2025 Injection |
 | [DJ-AUTH-004](DJ-AUTH-004.md) | CSRF protection disabled (@csrf_exempt) | MEDIUM | HIGH | CWE-352 | A01:2025 Broken Access Control |
 | [DJ-CAND-001](DJ-CAND-001.md) | SQL built from a variable (to review) (candidate) | MEDIUM | LOW | CWE-89 | A05:2025 Injection |
@@ -45,6 +46,15 @@ Heimdall Guardian ships 129 own rules in Opengrep format. This catalog is genera
 | [DJ-UPL-001](DJ-UPL-001.md) | File upload without type or size validation | MEDIUM | LOW | CWE-434 | A06:2025 Insecure Design |
 | [DJ-XSS-001](DJ-XSS-001.md) | Unescaped HTML: mark_safe with variable data | MEDIUM | MEDIUM | CWE-79 | A05:2025 Injection |
 | [DJ-XSS-002](DJ-XSS-002.md) | Unescaped HTML in a template (\|safe, autoescape off) | MEDIUM | MEDIUM | CWE-79 | A05:2025 Injection |
+| [DJ-HDR-001](DJ-HDR-001.md) | Response header or download name taken from the request (Django) | LOW | MEDIUM | CWE-113 | A05:2025 Injection |
+
+## Dockerfile
+
+| ID | Title | Severity | Confidence | CWE | OWASP |
+|---|---|---|---|---|---|
+| [DOCKER-CONF-001](DOCKER-CONF-001.md) | Unpinned apt package in a Dockerfile | LOW | HIGH | CWE-494 | A03:2025 Software Supply Chain Failures |
+| [DOCKER-CONF-002](DOCKER-CONF-002.md) | Unpinned apk package in a Dockerfile | LOW | HIGH | CWE-494 | A03:2025 Software Supply Chain Failures |
+| [DOCKER-CONF-003](DOCKER-CONF-003.md) | Unpinned pip or global npm package in a Dockerfile | LOW | HIGH | CWE-494 | A03:2025 Software Supply Chain Failures |
 
 ## .NET
 
@@ -55,6 +65,7 @@ Heimdall Guardian ships 129 own rules in Opengrep format. This catalog is genera
 | [NET-AUTH-002](NET-AUTH-002.md) | Anonymous write action ([AllowAnonymous]) | HIGH | HIGH | CWE-306 | A01:2025 Broken Access Control |
 | [NET-CONF-003](NET-CONF-003.md) | CORS open with credentials (.NET) | HIGH | HIGH | CWE-942 | A02:2025 Security Misconfiguration |
 | [NET-DES-001](NET-DES-001.md) | Insecure deserialization (.NET) | HIGH | HIGH | CWE-502 | A08:2025 Software or Data Integrity Failures |
+| [NET-PATH-001](NET-PATH-001.md) | File access with a request-controlled path (.NET) | HIGH | MEDIUM | CWE-22 | A01:2025 Broken Access Control |
 | [NET-SQL-001](NET-SQL-001.md) | Dynamic SQL in a direct query (.NET) | HIGH | MEDIUM | CWE-89 | A05:2025 Injection |
 | [NET-CAND-001](NET-CAND-001.md) | SQL built from a variable (to review) (candidate) | MEDIUM | LOW | CWE-89 | A05:2025 Injection |
 | [NET-CAND-002](NET-CAND-002.md) | Command built from a variable (to review) (candidate) | MEDIUM | LOW | CWE-78 | A05:2025 Injection |
@@ -63,8 +74,10 @@ Heimdall Guardian ships 129 own rules in Opengrep format. This catalog is genera
 | [NET-CAND-005](NET-CAND-005.md) | Redirect to a variable (to review) (candidate) | MEDIUM | LOW | CWE-601 | A01:2025 Broken Access Control |
 | [NET-CAND-006](NET-CAND-006.md) | Deserialization of a variable (to review) (candidate) | MEDIUM | LOW | CWE-502 | A08:2025 Software or Data Integrity Failures |
 | [NET-CAND-007](NET-CAND-007.md) | XML parsed from a variable (to review) (candidate) | MEDIUM | LOW | CWE-611 | A02:2025 Security Misconfiguration |
-| [NET-CONF-002](NET-CONF-002.md) | Insecure web.config (customErrors, debug, validateRequest) | MEDIUM | HIGH | CWE-16 | A02:2025 Security Misconfiguration |
+| [NET-CONF-002](NET-CONF-002.md) | Insecure web.config (customErrors, debug, validateRequest, cookies) | MEDIUM | HIGH | CWE-16 | A02:2025 Security Misconfiguration |
 | [NET-CRY-001](NET-CRY-001.md) | Weak cryptography (.NET) | MEDIUM | MEDIUM | CWE-327 | A04:2025 Cryptographic Failures |
+| [NET-CONF-004](NET-CONF-004.md) | Cookie without HttpOnly or Secure (.NET) | LOW | MEDIUM | CWE-1004 | A02:2025 Security Misconfiguration |
+| [NET-HDR-001](NET-HDR-001.md) | Response header or download name taken from the request (.NET) | LOW | MEDIUM | CWE-113 | A05:2025 Injection |
 
 ## Kotlin and Android
 
@@ -100,6 +113,7 @@ Heimdall Guardian ships 129 own rules in Opengrep format. This catalog is genera
 | [NODE-PATH-001](NODE-PATH-001.md) | File access with a request-controlled path (Node.js) | HIGH | MEDIUM | CWE-22 | A01:2025 Broken Access Control |
 | [NODE-SSRF-001](NODE-SSRF-001.md) | Server-side request to a request-controlled URL (SSRF, Node.js) | HIGH | MEDIUM | CWE-918 | A01:2025 Broken Access Control |
 | [NODE-XSS-001](NODE-XSS-001.md) | Reflected XSS: request data in the response without escaping (Node.js) | HIGH | MEDIUM | CWE-79 | A05:2025 Injection |
+| [NODE-AUTH-001](NODE-AUTH-001.md) | Session not regenerated at login (Express) | MEDIUM | MEDIUM | CWE-384 | A07:2025 Authentication Failures |
 | [NODE-CAND-001](NODE-CAND-001.md) | SQL built from a variable (to review) (candidate) | MEDIUM | LOW | CWE-89 | A05:2025 Injection |
 | [NODE-CAND-002](NODE-CAND-002.md) | Command built from a variable (to review) (candidate) | MEDIUM | LOW | CWE-78 | A05:2025 Injection |
 | [NODE-CAND-003](NODE-CAND-003.md) | File path from a variable (to review) (candidate) | MEDIUM | LOW | CWE-22 | A01:2025 Broken Access Control |
@@ -115,6 +129,7 @@ Heimdall Guardian ships 129 own rules in Opengrep format. This catalog is genera
 | [NODE-JWT-003](NODE-JWT-003.md) | JWT decoded without verifying the signature (Node.js) | MEDIUM | LOW | CWE-345 | A07:2025 Authentication Failures |
 | [NODE-RED-001](NODE-RED-001.md) | Open redirect with request data (Node.js) | MEDIUM | MEDIUM | CWE-601 | A01:2025 Broken Access Control |
 | [NODE-XSS-002](NODE-XSS-002.md) | Dynamic HTML inserted into the DOM without sanitizing (JavaScript) | MEDIUM | LOW | CWE-79 | A05:2025 Injection |
+| [NODE-HDR-001](NODE-HDR-001.md) | Response header or download name taken from the request (Node.js) | LOW | MEDIUM | CWE-113 | A05:2025 Injection |
 | [NODE-SQL-002](NODE-SQL-002.md) | Escaped value concatenated into SQL instead of bound parameters (Node.js) | LOW | MEDIUM | CWE-89 | A05:2025 Injection |
 
 ## PHP and Laravel
@@ -131,8 +146,10 @@ Heimdall Guardian ships 129 own rules in Opengrep format. This catalog is genera
 | [PHP-DES-001](PHP-DES-001.md) | Deserialization of request data (PHP) | HIGH | HIGH | CWE-502 | A08:2025 Software or Data Integrity Failures |
 | [PHP-DES-002](PHP-DES-002.md) | Deserialization through a function parameter (PHP) | HIGH | MEDIUM | CWE-502 | A08:2025 Software or Data Integrity Failures |
 | [PHP-INC-001](PHP-INC-001.md) | File inclusion with a variable path (PHP) | HIGH | MEDIUM | CWE-98 | A05:2025 Injection |
+| [PHP-PATH-001](PHP-PATH-001.md) | Request data in a file path (PHP) | HIGH | MEDIUM | CWE-22 | A01:2025 Broken Access Control |
 | [PHP-SQL-002](PHP-SQL-002.md) | SQL injection through a function parameter (PHP) | HIGH | MEDIUM | CWE-89 | A05:2025 Injection |
 | [PHP-XSS-001](PHP-XSS-001.md) | XSS: request data output without escaping (PHP) | HIGH | HIGH | CWE-79 | A05:2025 Injection |
+| [PHP-AUTH-003](PHP-AUTH-003.md) | Session id not renewed at login (session fixation) | MEDIUM | MEDIUM | CWE-384 | A07:2025 Authentication Failures |
 | [PHP-CAND-001](PHP-CAND-001.md) | SQL built from a variable (to review) (candidate) | MEDIUM | LOW | CWE-89 | A05:2025 Injection |
 | [PHP-CAND-002](PHP-CAND-002.md) | Command built from a variable (to review) (candidate) | MEDIUM | LOW | CWE-78 | A05:2025 Injection |
 | [PHP-CAND-003](PHP-CAND-003.md) | File path from a variable (to review) (candidate) | MEDIUM | LOW | CWE-22 | A01:2025 Broken Access Control |
@@ -143,6 +160,9 @@ Heimdall Guardian ships 129 own rules in Opengrep format. This catalog is genera
 | [PHP-CONF-002](PHP-CONF-002.md) | Hard-coded production/debug flag (PHP) | MEDIUM | MEDIUM | CWE-489 | A02:2025 Security Misconfiguration |
 | [PHP-INF-001](PHP-INF-001.md) | Internal error details sent to the client (PHP) | MEDIUM | MEDIUM | CWE-209 | A02:2025 Security Misconfiguration |
 | [PHP-MAS-001](PHP-MAS-001.md) | Mass assignment (Laravel) | MEDIUM | MEDIUM | CWE-915 | A06:2025 Insecure Design |
+| [PHP-CONF-003](PHP-CONF-003.md) | Session cookie without HttpOnly, Secure or strict mode | LOW | MEDIUM | CWE-1004 | A02:2025 Security Misconfiguration |
+| [PHP-HDR-001](PHP-HDR-001.md) | Request data in a response header (PHP) | LOW | MEDIUM | CWE-113 | A05:2025 Injection |
+| [PHP-IDOR-001](PHP-IDOR-001.md) | Record fetched by a request id without an ownership check (PHP) | LOW | LOW | CWE-639 | A01:2025 Broken Access Control |
 | [PHP-SQL-003](PHP-SQL-003.md) | Escaped value concatenated into SQL instead of bound (PHP) | LOW | MEDIUM | CWE-89 | A05:2025 Injection |
 
 ## Swift

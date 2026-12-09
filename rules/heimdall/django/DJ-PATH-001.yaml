@@ -1,0 +1,81 @@
+rules:
+  - id: DJ-PATH-001
+    languages: [python]
+    severity: ERROR
+    mode: taint
+    message: >-
+      Request data forms a file path (open, os.remove, shutil, pathlib.Path,
+      FileResponse, default_storage...) without being reduced to a file name:
+      it allows reading, writing or deleting files outside the intended
+      folder (path traversal).
+    metadata:
+      cwe: "CWE-22"
+      owasp: "A01:2025 Broken Access Control"
+      severity_hdl: high
+      confidence: medium
+      title_es: "Acceso a archivos con ruta controlada por la petición (Django)"
+      title: "File access with a request-controlled path (Django)"
+      recommendation_es: >-
+        Reducir la entrada a un nombre con os.path.basename() o
+        get_valid_filename(), o usar una lista blanca o un identificador;
+        resolver contra una carpeta base fija y comprobar que el resultado
+        siga dentro de ella.
+      recommendation: >-
+        Reduce the input to a file name with os.path.basename() or
+        get_valid_filename(), or use an allowlist or an identifier; resolve it
+        against a fixed base folder and check that the result is still inside
+        it.
+      message_es: >-
+        Datos de la petición forman la ruta de un archivo (open, os.remove,
+        shutil, pathlib.Path, FileResponse, default_storage…) sin reducirla a
+        un nombre de archivo: permite leer, escribir o borrar archivos fuera
+        de la carpeta prevista (path traversal).
+    pattern-sources:
+      - pattern: request.GET
+      - pattern: request.POST
+      - pattern: request.FILES
+      - pattern: request.COOKIES
+      - pattern: request.headers
+      - pattern: request.META
+    pattern-sanitizers:
+      - pattern: os.path.basename(...)
+      - pattern: basename(...)
+      - pattern: get_valid_filename(...)
+      - pattern: $U.get_valid_filename(...)
+      - pattern: int(...)
+      - pattern: float(...)
+      - pattern: uuid.UUID(...)
+      - pattern: UUID(...)
+      - pattern: str(uuid.UUID(...))
+      - pattern: slugify(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: open($P, ...)
+          - focus-metavariable: $P
+      - patterns:
+          - pattern: $OS.$M($P, ...)
+          - metavariable-regex:
+              metavariable: $OS
+              regex: ^(os|shutil)$
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(remove|unlink|rename|replace|makedirs|mkdir|rmdir|removedirs|listdir|copy|copy2|copyfile|copytree|move|rmtree)$
+          - focus-metavariable: $P
+      - patterns:
+          - pattern: $PL.Path($P, ...)
+          - metavariable-regex:
+              metavariable: $PL
+              regex: ^pathlib$
+          - focus-metavariable: $P
+      - patterns:
+          - pattern: Path($P, ...)
+          - focus-metavariable: $P
+      - patterns:
+          - pattern: Path(...) / $P
+          - focus-metavariable: $P
+      - patterns:
+          - pattern: default_storage.$M($P, ...)
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(open|save|delete)$
+          - focus-metavariable: $P

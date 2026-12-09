@@ -288,6 +288,7 @@ MESSAGES: dict[str, str] = {
     "ui.tool.trivy": "Dependencias y configuración",
     "ui.tool.osv": "Dependencias (segunda fuente)",
     "ui.tool.vendored": "Bibliotecas copiadas",
+    "ui.tool.vendored_unused": "Copias de bibliotecas sin uso",
     "ui.tool.opengrep": "Reglas de código propias",
     "ui.tool.opengrep_for": "Código {names} (reglas propias)",
     "ui.list.and": "{first} y {last}",
@@ -1709,6 +1710,16 @@ MESSAGES: dict[str, str] = {
         "Revisa los atributos de la cookie de sesión: debe llevar `HttpOnly` para que los scripts "
         "de la página no la lean."
     ),
+    "owasp.hint.CWE-113": (
+        "Busca de dónde sale el valor de la cabecera. Un nombre de descarga o una cabecera que "
+        "viene de la petición debe codificarse (`rawurlencode`, `encodeURIComponent`, "
+        "`Uri.EscapeDataString`) o cambiarse por un nombre que decida el servidor."
+    ),
+    "owasp.hint.CWE-384": (
+        "Lee el código del inicio de sesión: después de validar la contraseña hay que renovar el "
+        "identificador de sesión (`session_regenerate_id(true)`, `req.session.regenerate`) antes "
+        "de guardar al usuario en la sesión."
+    ),
     "adapter.opengrep.default_recommendation": "Revisar y corregir el código señalado.",
     "adapter.bandit.recommendation": (
         "Revisar el uso señalado y aplicar la alternativa segura que describe la referencia."
@@ -1742,6 +1753,16 @@ MESSAGES: dict[str, str] = {
     "adapter.vendored.rec_no_fix": (
         "Aún no hay versión corregida de {package}: evalúa mitigaciones o sustituye la "
         "biblioteca copiada."
+    ),
+    "adapter.vendored_unused.title": "Copia de {name} {version} que nada carga",
+    "adapter.vendored_unused.description": (
+        "{file} es una copia de {name} {version}, pero ningún otro archivo del proyecto "
+        "menciona su nombre, así que parece no usarse. El código que no se carga aun así lo "
+        "marcan otros escáneres y podría cargarse por error más adelante."
+    ),
+    "adapter.vendored_unused.recommendation": (
+        "Elimina la copia si nada la carga. Si se carga de forma dinámica, consérvala y marca "
+        "este hallazgo como falso positivo."
     ),
     "adapter.trivy.rec_fixed": "Actualizar {package} a la versión {version} o posterior.",
     "adapter.trivy.default_resolution": "Corregir la configuración señalada.",

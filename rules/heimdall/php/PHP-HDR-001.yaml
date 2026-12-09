@@ -1,0 +1,88 @@
+rules:
+  - id: PHP-HDR-001
+    languages: [php]
+    severity: INFO
+    mode: taint
+    message: >-
+      Request data (query string, form, cookies, headers or body) is written into
+      a response header. Modern PHP rejects line breaks in headers, so this is not
+      header splitting, but the visitor can still spoof a download file name, a
+      content type or another header value.
+    metadata:
+      cwe: "CWE-113"
+      owasp: "A05:2025 Injection"
+      severity_hdl: low
+      confidence: medium
+      message_es: >-
+        Datos de la petición (parámetros, formulario, cookies, cabeceras o cuerpo)
+        se escriben en una cabecera de la respuesta. El PHP moderno rechaza los
+        saltos de línea en las cabeceras, así que no es división de cabeceras, pero
+        el visitante aún puede falsificar el nombre de un archivo descargado, un
+        tipo de contenido u otro valor de cabecera.
+      title: "Request data in a response header (PHP)"
+      recommendation: >-
+        Do not copy request data into headers. For a download name, build it from a
+        fixed list or strip it to a safe character set (letters, digits, dot, dash,
+        underscore) and use rawurlencode() in the filename* form. Pick content types
+        from a fixed list.
+      title_es: "Datos de la petición en una cabecera de respuesta (PHP)"
+      recommendation_es: >-
+        No copies datos de la petición en cabeceras. Para el nombre de una descarga,
+        constrúyelo desde una lista fija o redúcelo a un conjunto seguro de
+        caracteres (letras, dígitos, punto, guion y guion bajo) y usa
+        rawurlencode() en la forma filename*. Elige los tipos de contenido de una
+        lista fija.
+    pattern-sources:
+      - pattern: $_GET
+      - pattern: $_POST
+      - pattern: $_REQUEST
+      - pattern: $_COOKIE
+      - pattern: $_FILES
+      - patterns:
+          - pattern: $_SERVER[$K]
+          - metavariable-regex:
+              metavariable: $K
+              regex: ^['"](HTTP_[A-Za-z0-9_]*|REQUEST_URI|QUERY_STRING|PHP_SELF|PATH_INFO)['"]$
+      - pattern: getallheaders()
+      - pattern: apache_request_headers()
+      - pattern: file_get_contents('php://input')
+      - pattern: file_get_contents("php://input")
+      # Numeric and boolean filters cannot carry an injection payload.
+      - patterns:
+          - pattern-either:
+              - pattern: filter_input(...)
+              - pattern: filter_input_array(...)
+          - pattern-not: filter_input(..., FILTER_VALIDATE_INT, ...)
+          - pattern-not: filter_input_array(..., FILTER_VALIDATE_INT, ...)
+          - pattern-not: filter_input(..., FILTER_VALIDATE_FLOAT, ...)
+          - pattern-not: filter_input_array(..., FILTER_VALIDATE_FLOAT, ...)
+          - pattern-not: filter_input(..., FILTER_VALIDATE_BOOLEAN, ...)
+          - pattern-not: filter_input_array(..., FILTER_VALIDATE_BOOLEAN, ...)
+          - pattern-not: filter_input(..., FILTER_VALIDATE_BOOL, ...)
+          - pattern-not: filter_input_array(..., FILTER_VALIDATE_BOOL, ...)
+          - pattern-not: filter_input(..., FILTER_SANITIZE_NUMBER_INT, ...)
+          - pattern-not: filter_input_array(..., FILTER_SANITIZE_NUMBER_INT, ...)
+          - pattern-not: filter_input(..., FILTER_SANITIZE_NUMBER_FLOAT, ...)
+          - pattern-not: filter_input_array(..., FILTER_SANITIZE_NUMBER_FLOAT, ...)
+    pattern-sanitizers:
+      - pattern: rawurlencode(...)
+      - pattern: urlencode(...)
+      - pattern: intval(...)
+      - pattern: (int) $X
+      - pattern: md5(...)
+      - pattern: sha1(...)
+      # basename() is not enough here: quotes survive. Only a negated character class
+      # that also removes quotes counts.
+      - patterns:
+          - pattern: preg_replace($RE, ...)
+          - metavariable-regex:
+              metavariable: $RE
+              regex: ^['"]/\^?\[\^[^\]]+\]\+?/[a-z]*['"]$
+    pattern-sinks:
+      - patterns:
+          - pattern: header($H, ...)
+          # Location headers belong to the redirect rules.
+          - metavariable-regex:
+              metavariable: $H
+              regex: (?is)^(?!\s*['"]\s*location\s*:)
+          - focus-metavariable: $H

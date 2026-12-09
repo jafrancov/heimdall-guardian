@@ -1,0 +1,110 @@
+rules:
+  - id: NODE-HDR-001
+    languages: [javascript, typescript]
+    severity: INFO
+    mode: taint
+    message: >-
+      Request data is placed in a response header value or in a download
+      file name without encoding it: an attacker can spoof the name of the
+      downloaded file or the value of the header.
+    metadata:
+      cwe: "CWE-113"
+      owasp: "A05:2025 Injection"
+      severity_hdl: low
+      confidence: medium
+      title_es: "Valor de cabecera o nombre de descarga tomado de la petición (Node.js)"
+      title: "Response header or download name taken from the request (Node.js)"
+      recommendation_es: >-
+        No copiar datos de la petición a cabeceras. Para nombres de descarga,
+        generar el nombre en el servidor o codificarlo con
+        encodeURIComponent() o con el paquete content-disposition.
+      recommendation: >-
+        Do not copy request data into headers. For download names, generate
+        the name on the server or encode it with encodeURIComponent() or the
+        content-disposition package.
+      message_es: >-
+        Datos de la petición se colocan en el valor de una cabecera de
+        respuesta o en el nombre de un archivo de descarga sin codificarlos:
+        un atacante puede suplantar el nombre del archivo descargado o el
+        valor de la cabecera.
+    pattern-sources:
+      - pattern: req.query
+      - pattern: req.body
+      - pattern: req.params
+      - pattern: req.headers
+      - pattern: req.cookies
+      - pattern: req.signedCookies
+      - pattern: req.get(...)
+      - pattern: req.header(...)
+      - pattern: request.query
+      - pattern: request.body
+      - pattern: request.params
+      - pattern: request.headers
+      - pattern: request.cookies
+      - pattern: ctx.query
+      - pattern: ctx.params
+      - pattern: ctx.request.body
+      - pattern: ctx.request.query
+      - patterns:
+          - pattern: |
+              class $C { $M(..., @$DEC(...) $X, ...) {...} }
+          - metavariable-regex:
+              metavariable: $DEC
+              regex: ^(Query|Body|Param|Headers|Cookies)$
+          - pattern-not: |
+              class $C { $M(..., @$DEC(..., ParseIntPipe, ...) $X, ...) {...} }
+          - pattern-not: |
+              class $C { $M(..., @$DEC(..., new ParseIntPipe(...), ...) $X, ...) {...} }
+          - pattern-not: |
+              class $C { $M(..., @$DEC(..., ParseFloatPipe, ...) $X, ...) {...} }
+          - pattern-not: |
+              class $C { $M(..., @$DEC(..., new ParseFloatPipe(...), ...) $X, ...) {...} }
+          - pattern-not: |
+              class $C { $M(..., @$DEC(..., ParseBoolPipe, ...) $X, ...) {...} }
+          - pattern-not: |
+              class $C { $M(..., @$DEC(..., new ParseBoolPipe(...), ...) $X, ...) {...} }
+          - pattern-not: |
+              class $C { $M(..., @$DEC(..., ParseUUIDPipe, ...) $X, ...) {...} }
+          - pattern-not: |
+              class $C { $M(..., @$DEC(..., new ParseUUIDPipe(...), ...) $X, ...) {...} }
+          - pattern-not: |
+              class $C { $M(..., @$DEC(..., ParseEnumPipe(...), ...) $X, ...) {...} }
+          - pattern-not: |
+              class $C { $M(..., @$DEC(..., new ParseEnumPipe(...), ...) $X, ...) {...} }
+          - pattern-not: |
+              class $C { $M(..., @$DEC(..., ParseDatePipe, ...) $X, ...) {...} }
+          - pattern-not: |
+              class $C { $M(..., @$DEC(..., new ParseDatePipe(...), ...) $X, ...) {...} }
+          - focus-metavariable: $X
+    pattern-sanitizers:
+      - pattern: encodeURIComponent(...)
+      - pattern: encodeURI(...)
+      - pattern: contentDisposition(...)
+      - pattern: parseInt(...)
+      - pattern: Number(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: $RES.$M($N, $V, ...)
+          - metavariable-regex:
+              metavariable: $RES
+              regex: ^(res|response|reply|ctx|ctx\.response)$
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(setHeader|set|header|append|setHeaders)$
+          - pattern-not: $RES.$M("Location", ...)
+          - pattern-not: $RES.$M('Location', ...)
+          - pattern-not: $RES.$M("location", ...)
+          - pattern-not: $RES.$M('location', ...)
+          - focus-metavariable: $V
+      - patterns:
+          - pattern: $RES.attachment($NAME, ...)
+          - metavariable-regex:
+              metavariable: $RES
+              regex: ^(res|response|reply|ctx)$
+          - focus-metavariable: $NAME
+      - patterns:
+          - pattern: $RES.download($P, $NAME, ...)
+          - metavariable-regex:
+              metavariable: $RES
+              regex: ^(res|response|reply)$
+          - focus-metavariable: $NAME

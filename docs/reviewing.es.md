@@ -31,6 +31,10 @@ causa común, del más grave al menos: una línea por paquete vulnerable con la 
 corrige todos sus hallazgos, y una por regla con cuántos hallazgos y archivos abarca. No
 incluye las sugerencias de IA.
 
+## Copias de bibliotecas sin uso
+
+Heimdall reconoce las bibliotecas JavaScript copiadas en el proyecto (jQuery, elFinder...) y las revisa contra la base de vulnerabilidades. Cuando ningún otro archivo menciona por nombre una copia reconocida (por ejemplo `elfinder.full.js` junto al `elfinder.min.js` que cargan tus páginas), reporta `VEND-001` con severidad baja: elimina la copia si nada la carga, o marca el hallazgo como falso positivo si se carga de forma dinámica.
+
 ## Carpetas a omitir
 
 Por omisión se saltan las carpetas de dependencias y de salida: `node_modules`, `venv`,

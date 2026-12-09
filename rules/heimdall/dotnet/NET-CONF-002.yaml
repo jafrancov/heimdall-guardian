@@ -4,7 +4,8 @@ rules:
     severity: WARNING
     message: >-
       ASP.NET configuration that is insecure for production: detailed errors
-      visible, compilation in debug mode or request validation turned off.
+      visible, compilation in debug mode, request validation turned off or
+      cookies without HttpOnly or without the HTTPS-only flag.
     metadata:
       cwe: "CWE-16"
       owasp: "A02:2025 Security Misconfiguration"
@@ -12,16 +13,18 @@ rules:
       confidence: high
       message_es: >-
         Configuración de ASP.NET insegura para producción: errores detallados
-        visibles, compilación en modo debug o validación de peticiones
-        desactivada.
-      title: "Insecure web.config (customErrors, debug, validateRequest)"
+        visibles, compilación en modo debug, validación de peticiones
+        desactivada o cookies sin HttpOnly o sin la marca de solo HTTPS.
+      title: "Insecure web.config (customErrors, debug, validateRequest, cookies)"
       recommendation: >-
-        Use customErrors mode="RemoteOnly" or "On", compilation debug="false" and
-        keep validateRequest enabled.
-      title_es: "web.config inseguro (customErrors, debug, validateRequest)"
+        Use customErrors mode="RemoteOnly" or "On", compilation debug="false",
+        keep validateRequest enabled and set <httpCookies httpOnlyCookies="true"
+        requireSSL="true" />.
+      title_es: "web.config inseguro (customErrors, debug, validateRequest, cookies)"
       recommendation_es: >-
-        Usar customErrors mode="RemoteOnly" u "On", compilation debug="false"
-        y mantener validateRequest activo.
+        Usa customErrors mode="RemoteOnly" u "On", compilation debug="false",
+        mantén validateRequest activo y define <httpCookies
+        httpOnlyCookies="true" requireSSL="true" />.
     paths:
       include:
         - "*.config"
@@ -30,3 +33,5 @@ rules:
       - pattern-regex: (?i)<customErrors[^>]*\bmode\s*=\s*"Off"
       - pattern-regex: (?i)<compilation[^>]*\bdebug\s*=\s*"true"
       - pattern-regex: (?i)\bvalidateRequest\s*=\s*"false"
+      - pattern-regex: (?i)<httpCookies[^>]*\bhttpOnlyCookies\s*=\s*"false"
+      - pattern-regex: (?i)<httpCookies[^>]*\brequireSSL\s*=\s*"false"

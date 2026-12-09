@@ -1,14 +1,14 @@
-# NET-CONF-002: web.config inseguro (customErrors, debug, validateRequest)
+# NET-CONF-002: web.config inseguro (customErrors, debug, validateRequest, cookies)
 
 [Volver al catálogo de reglas](index.es.md)
 
 ## Qué detecta
 
-Configuración de ASP.NET insegura para producción: errores detallados visibles, compilación en modo debug o validación de peticiones desactivada.
+Configuración de ASP.NET insegura para producción: errores detallados visibles, compilación en modo debug, validación de peticiones desactivada o cookies sin HttpOnly o sin la marca de solo HTTPS.
 
 ## Cómo corregirlo
 
-Usar customErrors mode="RemoteOnly" u "On", compilation debug="false" y mantener validateRequest activo.
+Usa customErrors mode="RemoteOnly" u "On", compilation debug="false", mantén validateRequest activo y define &lt;httpCookies httpOnlyCookies="true" requireSSL="true" /&gt;.
 
 ## Por qué importa
 

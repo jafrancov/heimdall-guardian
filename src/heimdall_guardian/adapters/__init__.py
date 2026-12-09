@@ -9,6 +9,7 @@ from .opengrep import OpengrepAdapter
 from .osv import OsvAdapter
 from .trivy import TrivyAdapter
 from .vendored import VendoredAdapter
+from .vendored_unused import VendoredUnusedAdapter
 
 
 def default_adapters() -> list[Adapter]:
@@ -20,6 +21,7 @@ def default_adapters() -> list[Adapter]:
         TrivyAdapter(),
         OsvAdapter(),
         VendoredAdapter(),
+        VendoredUnusedAdapter(),
         OpengrepAdapter(),
         BanditAdapter(),
         AuthzAdapter(),

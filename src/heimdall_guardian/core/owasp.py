@@ -203,6 +203,8 @@ _HINTED: frozenset[str] = frozenset(
         "CWE-942",
         "CWE-943",
         "CWE-1004",
+        "CWE-113",
+        "CWE-384",
     }
 )
 

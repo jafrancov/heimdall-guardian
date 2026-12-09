@@ -1,0 +1,24 @@
+rules:
+  - id: DOCKER-CONF-003
+    languages: [dockerfile]
+    severity: INFO
+    message: >-
+      Package installed without a pinned version (pip without == or npm -g without @version): the build is not reproducible and can pull a different package than the one that was reviewed.
+    metadata:
+      cwe: "CWE-494"
+      owasp: "A03:2025 Software Supply Chain Failures"
+      severity_hdl: low
+      confidence: high
+      message_es: >-
+        Paquete instalado sin versión fija (pip sin == o npm -g sin @versión): la construcción no es reproducible y puede traer un paquete distinto al que se revisó.
+      title: "Unpinned pip or global npm package in a Dockerfile"
+      recommendation: >-
+        Pin each package (pip install package==1.2.3, npm install -g package@1.2.3) or install from a requirements file with hashes, and refresh the pins on a schedule. Pin the base image tag too.
+      title_es: "Paquete pip o npm global sin versión fija en un Dockerfile"
+      recommendation_es: >-
+        Fijar la versión de cada paquete (pip install paquete==1.2.3, npm install -g paquete@1.2.3) o instalar desde un archivo de requisitos con hashes, y renovarlas periódicamente. Fijar también la etiqueta de la imagen base.
+    patterns:
+      - pattern-regex: '(?m)^[ \t]*RUN[ \t]+(?P<CMD>(?:[^\n\\]|\\[ \t]*\n|\\[^\n])*)'
+      - metavariable-regex:
+          metavariable: $CMD
+          regex: '(?s)(?!.*--require-hashes).*?(?:\b(?:pip3?|python3?(?:\s|\\[ \t]*\n)+-m(?:\s|\\[ \t]*\n)+pip3?)(?:\s|\\[ \t]*\n)+install\b(?:(?:\s|\\[ \t]*\n)+(?:(?:-[rceif](?![\w-])|--(?:requirement|constraint|editable|index-url|extra-index-url|find-links|target|prefix|root|platform|python-version|implementation|abi|src|trusted-host|cache-dir|progress-bar|log|proxy|retries|timeout|cert|client-cert|only-binary|no-binary|global-option|config-settings|report)(?![\w-]))(?:=\S+|(?:\s|\\[ \t]*\n)+[^\s&;|\\]+)|-[^\s&;|\\]*|[^\s&;|\\]*==[^\s&;|\\]*))*+(?:\s|\\[ \t]*\n)+(?![^\s&;|\\]*==)(?![^\s&;|\\]*\.(?:whl|tar\.gz|zip)(?:[\s&;|\\]|$))[^\s&;|\\\-.\/$][^\s&;|\\\/]*(?=[\s&;|\\]|$)|\bnpm(?:\s|\\[ \t]*\n)+(?:install|i|add)\b(?=[^&;|]*?(?:\s-g\b|\s--global\b))(?:(?:\s|\\[ \t]*\n)+(?:-[^\s&;|\\]*|@?[^\s&;|\\@]+@[^\s&;|\\]*))*+(?:\s|\\[ \t]*\n)+(?!-)(?!@?[^\s&;|\\@]+@)[^\s&;|\\.\/][^\s&;|\\]*(?=[\s&;|\\]|$))'

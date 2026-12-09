@@ -1,0 +1,66 @@
+rules:
+  - id: DJ-HDR-001
+    languages: [python]
+    severity: INFO
+    mode: taint
+    message: >-
+      Request data is placed in a response header value or in a download
+      file name without encoding it: an attacker can spoof the name of the
+      downloaded file or the value of the header.
+    metadata:
+      cwe: "CWE-113"
+      owasp: "A05:2025 Injection"
+      severity_hdl: low
+      confidence: medium
+      title_es: "Valor de cabecera o nombre de descarga tomado de la petición (Django)"
+      title: "Response header or download name taken from the request (Django)"
+      recommendation_es: >-
+        No copiar datos de la petición a cabeceras. Para nombres de descarga,
+        generar el nombre en el servidor o limpiarlo con get_valid_filename()
+        y codificarlo con urllib.parse.quote(); os.path.basename() no basta.
+      recommendation: >-
+        Do not copy request data into headers. For download names, generate
+        the name on the server or clean it with get_valid_filename() and
+        encode it with urllib.parse.quote(); os.path.basename() is not enough.
+      message_es: >-
+        Datos de la petición se colocan en el valor de una cabecera de
+        respuesta o en el nombre de un archivo de descarga sin codificarlos:
+        un atacante puede suplantar el nombre del archivo descargado o el
+        valor de la cabecera.
+    pattern-sources:
+      - pattern: request.GET
+      - pattern: request.POST
+      - pattern: request.FILES
+      - pattern: request.COOKIES
+      - pattern: request.headers
+      - pattern: request.META
+    pattern-sanitizers:
+      - pattern: quote(...)
+      - pattern: $U.quote(...)
+      - pattern: urllib.parse.quote(...)
+      - pattern: get_valid_filename(...)
+      - pattern: $U.get_valid_filename(...)
+      - pattern: int(...)
+      - pattern: slugify(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: $R[$H] = $V
+          - metavariable-regex:
+              metavariable: $R
+              regex: ^(response|resp|res|r)$
+          - metavariable-regex:
+              metavariable: $H
+              regex: ^['"](?!Location['"]).*['"]$
+          - focus-metavariable: $V
+      - patterns:
+          - pattern: $R.headers[$H] = $V
+          - metavariable-regex:
+              metavariable: $R
+              regex: ^(response|resp|res|r)$
+          - metavariable-regex:
+              metavariable: $H
+              regex: ^['"](?!Location['"]).*['"]$
+          - focus-metavariable: $V
+      - patterns:
+          - pattern: FileResponse(..., filename=$N, ...)
+          - focus-metavariable: $N

@@ -1,0 +1,52 @@
+rules:
+  - id: PHP-CONF-003
+    languages: [regex]
+    severity: INFO
+    message: >-
+      The session cookie is configured without HttpOnly, without Secure or without
+      strict mode (or a cookie that looks like a session, token or login cookie is
+      set without HttpOnly). Script injected in the page can read the cookie, it can
+      travel over plain HTTP, or an attacker can plant a known session id.
+    metadata:
+      cwe: "CWE-1004"
+      owasp: "A02:2025 Security Misconfiguration"
+      severity_hdl: low
+      confidence: medium
+      message_es: >-
+        La cookie de sesión se configura sin HttpOnly, sin Secure o sin modo estricto
+        (o se envía sin HttpOnly una cookie que parece de sesión, token o inicio de
+        sesión). Un script inyectado en la página puede leer la cookie, puede viajar
+        por HTTP sin cifrar, o un atacante puede fijar un id de sesión conocido.
+      title: "Session cookie without HttpOnly, Secure or strict mode"
+      recommendation: >-
+        Set session.cookie_httponly=1, session.cookie_secure=1, session.use_strict_mode=1
+        and session.use_only_cookies=1 (in php.ini or with session_set_cookie_params and
+        'httponly' => true, 'secure' => true, 'samesite' => 'Lax'). Pass 'httponly' => true
+        to setcookie() for session, token and login cookies.
+      title_es: "Cookie de sesión sin HttpOnly, Secure o modo estricto"
+      recommendation_es: >-
+        Define session.cookie_httponly=1, session.cookie_secure=1,
+        session.use_strict_mode=1 y session.use_only_cookies=1 (en php.ini o con
+        session_set_cookie_params y 'httponly' => true, 'secure' => true,
+        'samesite' => 'Lax'). Pasa 'httponly' => true a setcookie() en las cookies de
+        sesión, token e inicio de sesión.
+    paths:
+      include:
+        - "*.php"
+        - "*.ini"
+        - ".htaccess"
+    pattern-either:
+      # ini_set('session.cookie_httponly', 0)
+      - pattern-regex: (?i)\bini_set\(\s*['"]session\.(cookie_httponly|cookie_secure|use_strict_mode|use_only_cookies)['"]\s*,\s*(0|false|null|['"](0|off|false|no|)['"])\s*\)
+      # php.ini, .user.ini and .htaccess lines
+      - pattern-regex: (?im)^[ \t]*(php_(flag|value)[ \t]+)?session\.(cookie_httponly|cookie_secure|use_strict_mode|use_only_cookies)[ \t]*=?[ \t]*(0|off|false|no|"0"|"")[ \t]*(;.*|#.*)?$
+      # session_set_cookie_params([...]) without 'httponly' => true
+      - pattern-regex: (?is)\bsession_set_cookie_params\s*\(\s*\[(?![^;]*?['"]httponly['"]\s*=>\s*(?:true|1)\b)[^;]*?\]\s*\)
+      # session_set_cookie_params($lifetime, ...) positional: fewer than 5 args, or 5th false
+      - pattern-regex: (?is)\bsession_set_cookie_params\s*\(\s*(?!\[)(?=[^\s)])(?:[^,;()]|\([^()]*\))*(?:,(?:[^,;()]|\([^()]*\))*){0,3}\)
+      - pattern-regex: (?is)\bsession_set_cookie_params\s*\((?:[^,;()]|\([^()]*\))*(?:,(?:[^,;()]|\([^()]*\))*){3},\s*(?:false|0|null)\s*\)
+      # setcookie with seven positional args whose last is false, or an options array with 'httponly' => false
+      - pattern-regex: (?is)\bsetcookie\s*\((?:[^,;()]|\([^()]*\))*(?:,(?:[^,;()]|\([^()]*\))*){5},\s*(?:false|0|null)\s*\)
+      - pattern-regex: (?is)\bsetcookie\s*\([^;]*?['"]httponly['"]\s*=>\s*(?:false|0|null)\b
+      # setcookie of a session, token or login cookie with no explicit HttpOnly at all
+      - pattern-regex: (?is)\bsetcookie\s*\(\s*['"][^'"]*(?:sess|token|auth|remember|jwt)[^'"]*['"](?![^;]*?(?:['"]httponly['"]\s*=>|(?:,[^,;]*){5},\s*(?:true|false|0|null)\s*\)))[^;]*;

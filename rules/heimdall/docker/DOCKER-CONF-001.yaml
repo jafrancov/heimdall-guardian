@@ -1,0 +1,24 @@
+rules:
+  - id: DOCKER-CONF-001
+    languages: [dockerfile]
+    severity: INFO
+    message: >-
+      apt-get install without a pinned package version: the build is not reproducible and can pull a different package than the one that was reviewed.
+    metadata:
+      cwe: "CWE-494"
+      owasp: "A03:2025 Software Supply Chain Failures"
+      severity_hdl: low
+      confidence: high
+      message_es: >-
+        apt-get install sin versión fija del paquete: la construcción no es reproducible y puede traer un paquete distinto al que se revisó.
+      title: "Unpinned apt package in a Dockerfile"
+      recommendation: >-
+        Pin each package (package=1.2.3) and refresh the pins on a schedule; a script that reads the candidate version from the base image (apt-cache policy) makes that easy. Pin the base image tag too.
+      title_es: "Paquete apt sin versión fija en un Dockerfile"
+      recommendation_es: >-
+        Fijar la versión de cada paquete (paquete=1.2.3) y renovarlas periódicamente; un script que lea la versión candidata de la imagen base (apt-cache policy) lo facilita. Fijar también la etiqueta de la imagen base.
+    patterns:
+      - pattern-regex: '(?m)^[ \t]*RUN[ \t]+(?P<CMD>(?:[^\n\\]|\\[ \t]*\n|\\[^\n])*)'
+      - metavariable-regex:
+          metavariable: $CMD
+          regex: '(?s).*?\bapt(?:-get)?(?:\s|\\[ \t]*\n)+(?:-\S+(?:\s|\\[ \t]*\n)+)*install\b(?:(?:\s|\\[ \t]*\n)+(?:-[^\s&;|\\]*|[^\s&;|\\=-][^\s&;|\\=]*=[^\s&;|\\]*))*+(?:\s|\\[ \t]*\n)+[^\s&;|\\=-][^\s&;|\\=]*(?=[\s&;|\\]|$)'

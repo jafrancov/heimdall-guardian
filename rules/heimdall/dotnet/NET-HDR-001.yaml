@@ -1,0 +1,71 @@
+rules:
+  - id: NET-HDR-001
+    languages: [csharp]
+    severity: INFO
+    mode: taint
+    message: >-
+      Request data is placed in a response header value or in a download
+      file name without encoding it: an attacker can spoof the name of the
+      downloaded file or the value of the header.
+    metadata:
+      cwe: "CWE-113"
+      owasp: "A05:2025 Injection"
+      severity_hdl: low
+      confidence: medium
+      title_es: "Valor de cabecera o nombre de descarga tomado de la petición (.NET)"
+      title: "Response header or download name taken from the request (.NET)"
+      recommendation_es: >-
+        No copiar datos de la petición a cabeceras. Para nombres de descarga,
+        generar el nombre en el servidor o codificarlo con
+        Uri.EscapeDataString(); Path.GetFileName() no basta.
+      recommendation: >-
+        Do not copy request data into headers. For download names, generate
+        the name on the server or encode it with Uri.EscapeDataString();
+        Path.GetFileName() is not enough.
+      message_es: >-
+        Datos de la petición se colocan en el valor de una cabecera de
+        respuesta o en el nombre de un archivo de descarga sin codificarlos:
+        un atacante puede suplantar el nombre del archivo descargado o el
+        valor de la cabecera.
+    pattern-sources:
+      - pattern: Request.Query[...]
+      - pattern: Request.Form[...]
+      - pattern: Request.Headers[...]
+      - pattern: Request.Cookies[...]
+      - pattern: $F.FileName
+      - patterns:
+          - pattern: |
+              class $C { $T $M(..., string $X, ...) {...} }
+          - metavariable-regex:
+              metavariable: $C
+              regex: .*Controller$
+          - focus-metavariable: $X
+    pattern-sanitizers:
+      - pattern: Uri.EscapeDataString(...)
+      - pattern: System.Uri.EscapeDataString(...)
+      - pattern: WebUtility.UrlEncode(...)
+      - pattern: HttpUtility.UrlEncode(...)
+      - pattern: int.Parse(...)
+      - pattern: Guid.Parse(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: Response.Headers[$H] = $V
+          - metavariable-regex:
+              metavariable: $H
+              regex: ^(?!.*[Ll]ocation).*$
+          - focus-metavariable: $V
+      - patterns:
+          - pattern: Response.Headers.$M($H, $V)
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(Add|Append)$
+          - metavariable-regex:
+              metavariable: $H
+              regex: ^(?!.*[Ll]ocation).*$
+          - focus-metavariable: $V
+      - patterns:
+          - pattern: "File(..., fileDownloadName: $N, ...)"
+          - focus-metavariable: $N
+      - patterns:
+          - pattern: File($A, $B, $N)
+          - focus-metavariable: $N

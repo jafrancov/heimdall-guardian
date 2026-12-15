@@ -3,6 +3,13 @@
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Before 1.0.0, a change in the middle number could include breaking changes.
 
+## [1.3.2] - 2026-12-15
+
+### Fixed
+- DOCKER-CONF-001, -002 and -003 missed packages in a multi-line `RUN` when the Dockerfile
+  has Windows line endings (CRLF): a backslash before `\r\n` was not read as a line
+  continuation. Each rule now has a CRLF fixture.
+
 ## [1.3.1] - 2026-12-08
 
 ### Added

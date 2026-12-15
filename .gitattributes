@@ -1,0 +1,2 @@
+# Fixtures that must keep Windows line endings (CRLF) on every checkout.
+tests/rules/fixtures/*/positive/crlf/** -text

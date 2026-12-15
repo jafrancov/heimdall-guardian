@@ -18,7 +18,7 @@ rules:
       recommendation_es: >-
         Fijar la versión de cada paquete (paquete=1.2.3) y renovarlas periódicamente; un script que lea la versión candidata de la imagen base (apt-cache policy) lo facilita. Fijar también la etiqueta de la imagen base.
     patterns:
-      - pattern-regex: '(?m)^[ \t]*RUN[ \t]+(?P<CMD>(?:[^\n\\]|\\[ \t]*\n|\\[^\n])*)'
+      - pattern-regex: '(?m)^[ \t]*RUN[ \t]+(?P<CMD>(?:[^\n\\]|\\[ \t\r]*\n|\\[^\n])*)'
       - metavariable-regex:
           metavariable: $CMD
-          regex: '(?s).*?\bapt(?:-get)?(?:\s|\\[ \t]*\n)+(?:-\S+(?:\s|\\[ \t]*\n)+)*install\b(?:(?:\s|\\[ \t]*\n)+(?:-[^\s&;|\\]*|[^\s&;|\\=-][^\s&;|\\=]*=[^\s&;|\\]*))*+(?:\s|\\[ \t]*\n)+[^\s&;|\\=-][^\s&;|\\=]*(?=[\s&;|\\]|$)'
+          regex: '(?s).*?\bapt(?:-get)?(?:\s|\\[ \t\r]*\n)+(?:-\S+(?:\s|\\[ \t\r]*\n)+)*install\b(?:(?:\s|\\[ \t\r]*\n)+(?:-[^\s&;|\\]*|[^\s&;|\\=-][^\s&;|\\=]*=[^\s&;|\\]*))*+(?:\s|\\[ \t\r]*\n)+[^\s&;|\\=-][^\s&;|\\=]*(?=[\s&;|\\]|$)'
